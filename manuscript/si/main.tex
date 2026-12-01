@@ -8,13 +8,14 @@
 \usepackage{longtable}
 \usepackage{xurl}
 
-% Leave enough space for subsection numbers such as S1.34 in the contents.
+% Leave enough space for multi-digit section numbers in the contents.
 \makeatletter
 \renewcommand*{\l@subsection}{\@dottedtocline{2}{1.5em}{3.2em}}
+\renewcommand*{\l@subsubsection}{\@dottedtocline{3}{3.8em}{4.0em}}
 \makeatother
 
 % References
-\bibliographystyle{copernicus.bst}
+\bibliographystyle{copernicus}
 
 \begin{document}
 \pagestyle{headings}
@@ -40,7 +41,7 @@ Increasing carbon storage capacity across global forest biomes}
 
 \section{Data compilation}
 
-We compiled repeated forest inventories from multiple observational plot networks (referred to as `constituent datasets', Tab. \ref{tab:datasets}) and harmonised them into a consistent dataset (Sec. \ref{sec:harmonisation}). Required variables (Sec. \ref{sec:harmonisation}) were either obtained directly or calculated from the source data, depending on the variables available and their level of aggregation (Sec. \ref{sec:constituentdatasets}). Constituent datasets contributed by co-authors were either large forest observation sites containing multiple (sub-) plots (ForestGEO sites luquillo, scbi, wytham, serc, pasoh, and mudumalai), a network of sites that form part of forest inventories administered by public administration (e.g., nfi\_spain, nfi\_norway, nfi\_sweden, fia\_us, aus\_plots, nfi\_switzerland), a network of commonly managed sites for long-term forest observations and research (rainfor, gem, nfr\_swi, inrae\_lessem, efm\_swi, fep\_gre\_stand), or a set of sites, each with multiple plots, united under common research programmes (EuFoRIa sites, see Tab. \ref{tab:datasets}), and individual sites (uholka). The names of datasets given here in brackets refer to 'Abbreviations' described in Tab. \ref{tab:datasets} and used in figures.
+We compiled repeated forest inventories from multiple observational plot networks (referred to as `constituent datasets', Tab. \ref{tab:datasets}) and harmonised them into a consistent dataset (Sec. \ref{sec:harmonisation}). Required variables (Sec. \ref{sec:harmonisation}) were either obtained directly or calculated from the source data, depending on the variables available and their level of aggregation (Sec. \ref{sec:constituentdatasets}). Constituent datasets contributed by co-authors were either large forest observation sites containing multiple (sub-) plots (ForestGEO sites luquillo, scbi, wytham, serc, pasoh, and mudumalai), a network of sites that form part of forest inventories administered by public administration (e.g., nfi\_spain, nfi\_norway, nfi\_sweden, fia\_us, nfi\_switzerland), a network of commonly managed sites for long-term forest observations and research (rainfor, gem, nfr\_swi, inrae\_lessem, efm\_swi, fep\_gre\_stand), or a set of sites, each with multiple plots, united under common research programmes (EuFoRIa sites, see Tab. \ref{tab:datasets}), and individual sites (uholka). Dataset abbreviations in the figures are defined in Table~\ref{tab:datasets}. The eight Australian sources are listed individually in that table and pooled under \texttt{aus\_plots} in the analyses and figures.
 
 Data from constituent datasets were harmonised (Sec. \ref{sec:harmonisation} and \ref{sec:managementharmonisation}) and combined with a set of data selection criteria applied across data from all constituent datasets (Sec. \ref{sec:dataselection}). An overview of the global spatial coverage and record lengths is given in Sec.~\ref{sec:datacoverage}. Patterns of the negative size-density relationship are shown for each constituent dataset in Figs. \ref{fig:dataset-logn-logqmd1} and \ref{fig:dataset-logn-logqmd2}.
 
@@ -69,23 +70,31 @@ where the factor of 100 converts metres to centimetres. Missing individual basal
 
 Geographic coordinates were retained from source records or joined from plot metadata. Projected coordinates were transformed to WGS84 longitude and latitude using the source-specific coordinate reference systems described below. For several large parent plots, all contained subplots were assigned the same site-level geographic coordinates. Where a subplot classification of individual trees was not available, local tree coordinates were used to construct subplots. Biome assignment and environmental extraction were performed jointly for all constituent datasets (Sec.~\ref{sec:environmentalextraction}).
 
+The eight Australian datasets contain stand-level records from native vegetation. We retained plot area, dominant species and coordinates. We used \texttt{TreesPerHectareAHC1\_2} for density. We combined it with basal area (\texttt{BasalAreaAHC1\_2\_m2perha}) to derive QMD using Eq.~\ref{eq:qmd2}. The \nolinkurl{AHC1_2} fields include all stems alive at the census, including those marked for later removal. The \nolinkurl{Retained} fields exclude dead and thinned stems. For interval losses, the preceding census's \nolinkurl{TreesPerHectareRetained} and \nolinkurl{DBHqRetained_cm} can be paired with the current census's \nolinkurl{TreesPerHectareAHC1_2} and \nolinkurl{DBHqAHC1_2_cm}, subtracting the current value from the preceding retained value. The stand analysis used the census-level summaries.
+
 \subsection{Data selection}
 \label{sec:dataselection}
 
 Before applying common filters, we combined data from constituent datasets (Sec. \ref{sec:constituentdatasets}) and verified that no data was duplicated from the same forest (parent) plots. Common selection, applied across the combined dataset, first excluded all censuses of any plot with a recorded QMD below 10.0 cm at its earliest available census. We then retained observations with \texttt{management = 0} and required at least three remaining census records per plot. The management-history subsets described below were applied subsequently.
 
-Management information was harmonised as described below. The combined dataset comprised 32 constituent datasets and 122,334 plot--year records after common selection. Barro Colorado Island and Palanan (both obtained from ForestGEO) were processed, but were not included in the combined dataset (Sec.~\ref{sec:excludedcompilations}). This decision was taken based on the apparent absence of a negative density-size relationship and the documented recent history of major disturbance events.
+Management information was harmonised as described below. The combined dataset comprised 32 analysis datasets and 122,334 plot--year records after common selection. Barro Colorado Island and Palanan (both obtained from ForestGEO) were processed, but were not included in the combined dataset. This decision was taken based on the apparent absence of a negative density-size relationship and the documented recent history of major disturbance events.
 
 \subsection{Harmonisation of management information}
 \label{sec:managementharmonisation}
 
 All analyses retained only observations classified as having no management during monitoring, i.e., between censi (\texttt{management = 0}). This classification came either from recorded intervention information, a provider-selected unmanaged data subset, or an assumption about the supplied network. These sources of evidence are distinguished in the dataset descriptions. Where intervention records were available, plot histories were evaluated across censuses.
 
-History before monitoring was represented separately by \texttt{management\_cat}: category 1 denoted recorded history or an assigned elapsed interval between the year of last management and the year of the first available census. Category 2 denoted a primary, old-growth or minimally used forest plot. Category 3 denoted unknown prior history. Category 2 was based on source descriptions or information provided by data contributors. Category 1 could retain a missing interval where the dataset's classification was known but a plot-specific date or age was unavailable.
+History before monitoring was represented separately by \texttt{management\_cat}. Category 1 denoted recorded history or an assigned elapsed interval between the year of last management and the year of the first available census. Category 2 denoted a primary, old-growth or minimally used forest plot. Category 3 denoted unknown prior history. Category 2 was based on source descriptions, information provided by data contributors or, where applicable, mapped protection. Category 1 could retain a missing interval where the dataset's classification was known but a plot-specific date or age was unavailable.
 
 The variable \texttt{management\_since\_census1\_yrs} described elapsed years before the first census. It was obtained from a reported baseline interval, the difference between first-census and last-intervention years, or stand age at the first census as a proxy. Baseline values were held constant across subsequent censuses where plot histories were reconstructed. Fixed dataset-wide assignments remained for CZU (69 yr), IBERBAS (70 yr) and SCBI (53 yr). The Swiss NFI value 999 denoted a very long absence of intervention or an effectively never-managed history, not a measured 999-year interval.
 
 Management-history sensitivity analyses retained category 2 together with category 1 having at least 30 or 100 yr before the first census. The strictest history subset retained category 2 or category 1 with an interval of at least 300 yr, thereby including the Swiss NFI marker 999. Category 3 and category 1 with missing intervals did not qualify for these history subsets. Table~\ref{tab:datasets} summarises how prior history was assigned. The common \texttt{management = 0} requirement applies to every dataset.
+
+In the Australian stand records, \texttt{TreesPerHectareThinned} included thinning and deaths attributed to causes such as fire, drought and wind damage. Positive values after the first census or a reported intervention year at or after the first census year gave \texttt{management = 1} throughout the series. Where a pre-census intervention was dated, we calculated the interval from the latest such year to the first census year. Most plots in the four state inventories were probably established in managed native forest, with variable management during monitoring and generally unknown histories before establishment.
+
+We used protected-area polygons from the Collaborative Australian Protected Areas Database (CAPAD) 2024 \citep{commonwealth25capad,commonwealth25capadtech} as spatial evidence of minimal forestry use. We considered terrestrial and mixed terrestrial--marine polygons (\texttt{ENVIRON = T} or \texttt{B}). For Victoria, Tasmania and the Queensland state inventory, pre-census protection required both the original proclamation and the most recent amendment of the protected area to predate the first census year. In CAPAD these dates are the original and latest gazettal dates. Requiring both accounts for the possibility that an amendment extended the boundary after monitoring began. Documented pre-census intervention dates took precedence over spatial evidence.
+
+For Northern Australian savanna and TERN plots with unresolved histories, we used overlap with qualifying CAPAD \citep{commonwealth25capad} areas as a proxy for minimal forestry use. The qualifying types were conservation parks, nature parks and national parks in the Northern Territory and Western Australia (\texttt{CP}, \texttt{NAP}, \texttt{NP}, \texttt{NPC}), and national or regional parks, nature reserves and state conservation areas in NSW (\texttt{NP}, \texttt{CCAZ1}, \texttt{REP}, \texttt{NR}, \texttt{SCA}, \texttt{CCAZ3}). Overlap with the NSW High Conservation Value Old Growth layer also qualified \citep{nswepaoldgrowth}.
 
 \subsection{Biome assignment}
 \label{sec:environmentalextraction}
@@ -126,14 +135,14 @@ The constituent datasets and their source-specific treatment are summarised in T
   >{\raggedright\arraybackslash}p{0.18\datasetcolumnwidth}
   >{\raggedright\arraybackslash}p{0.30\datasetcolumnwidth}
   >{\raggedright\arraybackslash}p{0.24\datasetcolumnwidth}@{}}
-\caption[]{Constituent forest dataset sizes, providers, and management history. All analyses retained only plots classified as having no management during the census period (\texttt{management = 0}), irrespective of prior history. The management-history column describes assignments before the first census: C1, C2, and C3 denote \texttt{management\_cat} values 1 (recorded history or an assigned interval), 2 (primary/old-growth/minimally used interpretation), and 3 (unknown history), respectively; $t$ denotes \texttt{management\_since\_census1\_yrs}. Fixed assignments apply to every plot; plot-specific values use the supplied dates or ages where available. Provider-based assignments and processing interpretations are distinguished (Sec.~\ref{sec:managementharmonisation}. $N$ counts distinct plot--year inventories after parent-plot deduplication, exclusion of plots with initial QMD below 10 cm, retention of \texttt{management = 0} observations, and the requirement for at least three retained censuses per plot (Sec.~\ref{sec:harmonisation}). 'Restricted data' means that data is not publicly accessible.}\label{tab:datasets}\\
+\caption[]{Constituent forest dataset sizes, providers, and management history. All analyses retained only plots classified as having no management during the census period (\texttt{management = 0}), irrespective of prior history. The management-history column describes assignments before the first census: C1, C2, and C3 denote \texttt{management\_cat} values 1 (recorded history or an assigned interval), 2 (primary/old-growth/minimally used interpretation), and 3 (unknown history), respectively; $t$ denotes \texttt{management\_since\_census1\_yrs}. Fixed assignments apply to every plot; plot-specific values use the supplied dates or ages where available. Provider-based assignments and processing interpretations are distinguished (Sec.~\ref{sec:managementharmonisation}). $N$ counts distinct plot--year inventories after parent-plot deduplication, exclusion of plots with initial QMD below 10 cm, retention of \texttt{management = 0} observations, and the requirement for at least three retained censuses per plot (Sec.~\ref{sec:harmonisation}). Category counts refer to distinct plots in the retained analysis sample. Access labels apply to the inventory extracts used here. Restricted access requires permission. Open access indicates a public release.}\label{tab:datasets}\\
 \toprule
-Abbreviation & \textit{N} & Input level & Long name & Data owner/provider/reference & Management history \\
+Abbreviation & \textit{N} & Input level & Long name & Data owner, contributor, reference and access & Management history \\
 \midrule
 \endfirsthead
 \caption[]{Constituent forest dataset sizes and descriptions (continued).}\\
 \toprule
-Abbreviation & \textit{N} & Input level & Long name & Data owner/provider/reference & Management history \\
+Abbreviation & \textit{N} & Input level & Long name & Data owner, contributor, reference and access & Management history \\
 \midrule
 \endhead
 \midrule
@@ -141,40 +150,52 @@ Abbreviation & \textit{N} & Input level & Long name & Data owner/provider/refere
 \endfoot
 \bottomrule
 \endlastfoot
-  nfi\_spain & 29229 & Species & Spanish National Forest Inventory & Paloma Ruiz-Benito; Veronica Cruz-Alonso;\par Restricted data & C3 for all plots: prior history unrecorded; $t$ missing. \\
-  nfi\_norway & 26591 & Stand & Norwegian National Forest Inventory & Norwegian National Forest Inventory, NIBIO – Norwegian Institute of Bioeconomy Research;\par Oliver Moen-Snoksrud; Johannes Breidenbach\par Restricted data;\par \citet{breidenbach20foreco} & C3 for all plots: prior history unknown; $t$ missing. \\
-  nfi\_sweeden & 22569 & Stand & Swedish National Forest Inventory & Julian Tijerin-Triviño;\par Restricted data & C1 for all plots; $t$ from plot-specific first-census stand age (proxy); missing ages remain missing. \\
-  bnp & 10884 & Stand & Berchtesgaden National Park (EuFoRIa) & Michael Maroschek; Rupert Seidl;\par Restricted data & C2 for all plots (provider instruction); $t$ also derived per plot from last-management year. \\
-  fia\_us & 6008 & Tree & Forest Inventory and Analysis, US & Open data; rFIA R package \citep{rfia} & Plot-specific: C1 from treatment dates or stand age; C2 interpreted from baseline old-growth indicators; C3 if history unknown. $t$ missing for C2/C3. \\
-  aus\_plots & 7893 & Stand & Contains: Queensland Native Forest Permanent Plots; FCNSW Native Forest Permanent Growth Plot; Victorian Forest Monitoring Program & Queensland Herbarium and Biodiversity Science (John Nelder); Forestry Corporation of New South Wales (Mike Sutton); Sustainable Timber Tasmania (Shaun Suitor); Department of Energy, Environment and Climate Action, Victoria (Andrew Clark); David Forrester; Michael Ngugi; \par Restricted data \par CSIRO North Queensland rainforest plots: \citet{bradford17data} &
-  C1 for documented prior intervention. C2 for selected Queensland rainforest plots, NSW plots in mapped old growth, and plots meeting protected-area criteria. C3 where prior history was unresolved.
-  \\
-  luquillo & 1176 & Tree & Luquillo (ForestGEO) & Jess Zimmerman;\par ForestGEO & C2 for all plots (processing interpretation); $t$ missing. \\
-  nfi\_switzerland & 6804 & Stand & Swiss National Forest Inventory &  Swiss Federal Institute for Forest, Snow and Landscape Research WSL, Birmensdorf; Brigitte Rohner; \citet{wsl24nfi} (restricted data extract) \citet{abegg23nfi} (published data) & C1 for all plots; $t$ from provider-reported years since intervention at the first census; missing values and the 999 marker retained. \\
-  scbi & 1773 & Tree & Smithsonian Conservation Biology Institute (ForestGEO) & Kristina J. Anderson-Teixeira; William J. McShea; Norman A. Bourg;\par ForestGEO & C1 for all plots; fixed $t=53$ yr (compilation assignment). \\
-  wuls & 1416 & Tree & Białowieża National Park (EuFoRIa) & Bogdan Brzeziecki;\par Restricted data & C2 for all plots; $t$ missing. \\
-  wytham & 1796 & Tree & Wytham Woods (ForestGEO) & Yadvinder Malhi;\par ForestGEO & C2 for all plots (processing interpretation); $t$ missing. \\
-  serc & 300 & Tree & Smithsonian Environmental Research Center (ForestGEO) & Sean McMahon;\par ForestGEO & C2 for all plots (processing interpretation); $t$ missing. \\
-  pasoh & 748 & Tree & Pasoh (ForestGEO) & Musalmah Nasardin;\par ForestGEO & C2 for all plots (processing interpretation); $t$ missing. \\
-  gem & 1593 & Tree & Global Ecosystems Monitoring (GEM): Gabon and Ghana & Yadvinder Malhi;\par Restricted data & Plot-specific: C2 from old-growth descriptions; C1 from reported logging intervals (50, 60, 20+ or 10+ yr); C3 where prior history was undated. Malaysia was processed but failed the three-census requirement. \\
-  rainfor & 1017 & Stand & Amazon Forest Inventory Network (RAINFOR) & \citet{esquivelmuelbert25data}; \citet{esquivelmuelbert25natplants};  \citet{esquivelmuelbert20natcomm}; \citet{esquivelmuelbert20data}; \citet{sullivan25natcomm}; \citet{sullivan25data};  \citet{sullivan20science}; \citet{sullivan20data}; \citet{brienen_long-term_2015}; \citet{brienen14data}; \citet{bennett23natcc}; \citet{bennett23data} & C2 for all plots, interpreted from published old-growth/intact-forest descriptions; $t$ missing. \\
-  nfr\_swi & 723 & Stand & Swiss Natural Forest Reserves (EuFoRIa) & Martina Hobi; Harald Bugmann;\par Restricted data & C1 for all plots; $t$ calculated per plot from supplied first-measurement and intervention dates. \\
-  fvabw & 624 & Species & Forest Research Institute Baden-Württemberg (EuFoRIa) & Yannek Käber; Lucia Seebach;\par Restricted data & C3 for all plots: reserve status did not establish primary-forest history; $t$ missing. \\
-  unito & 48 & Tree & University of Turin (EuFoRIa) & Renzo Motta;\par Restricted data & C2 for all plots; $t$ missing. \\
-  uholka & 200 & Tree & Uholka-Shyrokyi Luh & Jonas Stillhard;\par Restricted data & C2 for all plots (provider description: primary, never managed); no interval derived. \\
-  mudumalai & 126 & Stand & Mudumalai (ForestGEO) & Raman Sukumar;\par Restricted data;\par ForestGEO & C2 for all plots (processing interpretation); $t$ missing. \\
-  lwf & 114 & Tree & Bavarian Institute of Forestry (EuFoRIa) & Markus Blaschke;\par Restricted data & C3 for all plots: prior history unrecorded; $t$ missing. \\
-  nwfva & 84 & Tree & Northwest German Forest Research Institute (EuFoRIa) & Peter Meyer;\par Restricted data & Plot-specific: C1 where last-management year gives an interval; C3 where $t$ is missing. \\
-  unitbv & 75 & Tree & Transilvania University of Brasov (EuFoRIa) & Any Mary Petritan; Ion Cătălin Petritan;\par Transilvania University of Brasov; Restricted data; \par\cite{petritan15} & C2 for all plots; no recorded interval; $t$ missing. \\
-  tuzvo & 63 & Tree & Technical University in Zvolen (EuFoRIa) & Stanislav Kucbel; Peter Jaloviar;\par Restricted data & C2 for all plots; no recorded interval; $t$ missing. \\
-  iberbas & 62 & Tree & Institute of Biodiversity and Ecosystem Research, Bulgarian Academy of Sciences (EuFoRIa) & Tzvetan Zlatanov; Restricted data & C1 for all plots; fixed $t=70$ yr (compilation assignment). \\
-  efm\_swi & 232 & Stand & Experiemental Forest Management plots & David Forrester; Jonas Glattorn;\par Restricted data & C1 for all plots; $t$ calculated per plot from supplied first-measurement and intervention dates. \\
-  inrae\_lessem & 48 & Tree & French plots & Georges Kunstler;\par \citep{fuhr17} & C1 for all plots; plot-specific $t$ supplied in metadata alongside first-year and last-harvest information. \\
-  fep\_gre\_stand & 48 & Stand & Greek plots & Gavriil Spyroglou; Nikolaos Fyllas;\par Restricted data & C1 for all plots; $t$ from provider-supplied years since management at the first census, held constant thereafter; missing baseline values remain missing. \\
-  czu & 24 & Stand & Czech University of Life Sciences Prague (EuFoRIa) & Miroslav Svoboda;\par Restricted data & C1 for all plots; fixed $t=69$ yr (compilation assignment). \\
-  ul & 39 & Tree & University of Ljubljana, Slovenia (EuFoRIa) & Thomas A. Nagel;\par Restricted data & C2 for all plots (provider description: old forest without management); $t$ missing. \\
-  urk & 12 & Stand & Roztocze National Park, Poland (EuFoRIa) & Srdjan Keren;\par Restricted data & C2 for all plots; no interval calculated from the supplied management year. \\
-  nbw & 15 & Tree & Bavarian Forest National Park, Germany (EuFoRIa) & Marco Heurich; Isabelle Klein;\par Restricted data & C1 for retained plots; $t$ from first census and latest pre-census management year. Within-monitoring interventions excluded. \\
+  nfi\_spain & 29229 & Species & Spanish National Forest Inventory & Paloma Ruiz-Benito; Veronica Cruz-Alonso\par Restricted access & C3 for all plots: prior history unrecorded; $t$ missing. \\
+  nfi\_norway & 26591 & Stand & Norwegian National Forest Inventory & Norwegian National Forest Inventory, NIBIO – Norwegian Institute of Bioeconomy Research;\par Oliver Moen-Snoksrud; Johannes Breidenbach\par \citet{breidenbach20foreco}\par Restricted access & C3 for all plots: prior history unknown; $t$ missing. \\
+  nfi\_sweeden & 22569 & Stand & Swedish National Forest Inventory & Julian Tijerin-Triviño\par Restricted access & C1 for all plots; $t$ from plot-specific first-census stand age (proxy); missing ages remain missing. \\
+  bnp & 10884 & Stand & Berchtesgaden National Park (EuFoRIa) & Michael Maroschek; Rupert Seidl\par Restricted access & C2 for all plots (provider instruction); $t$ also derived per plot from last-management year. \\
+  fia\_us & 5570 & Tree & Forest Inventory and Analysis, US & rFIA R package \citep{rfia}\par Open access & C1 (1,502 plots) from treatment dates or stand age. C2 (0 plots) from baseline old-growth indicators. C3 (27 plots) for unknown histories. $t$ missing for C2/C3. \\
+  aus\_vic & 574 & Stand & Victorian forest monitoring plots & Department of Energy, Environment and Climate Action (Andrew Clark)\par Compilation by David Forrester\par Unpublished inventory extract\par Restricted access & C2 (25 plots) for pre-census protection and no recorded thinning or mapped logging. C3 (159 plots) for unresolved histories. \\
+  aus\_nsw & 332 & Stand & NSW Native Forest Permanent Growth Plots & Forestry Corporation of New South Wales (David Mannes)\par Compilation by David Forrester\par Unpublished inventory extract. See \citet{nsw09rfa}.\par Restricted access & C2 (10 plots) for mapped High Conservation Value Old Growth. C3 (92 plots) for unresolved histories. \\
+  aus\_tas & 1044 & Stand & Tasmanian native forest plots & Sustainable Timber Tasmania (Shaun Suitor)\par Compilation by David Forrester\par Unpublished inventory extract\par Restricted access & C3 for unresolved histories. Zero retained plots passed the pre-census protection check. \\
+  aus\_qld & 2252 & Stand & Queensland Native Forest Permanent Plots & Queensland Herbarium and Biodiversity Science (Michael Ngugi)\par Compilation by David Forrester\par Unpublished inventory extract\par Restricted access & C3 for unresolved histories. Zero retained plots passed the pre-census protection check. \\
+  aus\_qld\_rain & 258 & Stand & CSIRO North Queensland permanent rainforest plots & CSIRO; \citet{bradford14ecology,bradford17data}; David Forrester\par Open access & C3 (2 plots) for EP9 (plot ID 73203001) and EP38 (plot ID 73214001), where selective logging was undated. C2 (18 plots) for the other plots. \\
+  aus\_north & 2587 & Stand & Northern Australian savanna plots & Brett P. Murphy and co-authors; \citet{murphy23ecm,murphy22dryad}; David Forrester\par Open access & C2 (114 plots) where mapped protection supported minimal use. C3 (298 plots) for unresolved histories. \\
+  aus\_mono & 834 & Stand & Even-aged eucalypt monocultures & CSIRO Division of Forestry; \citet{mattay94eucalypt}; David Forrester\par Open access & C1. The interval $t$ is missing where no pre-census intervention date was recorded. \\
+  aus\_tern & 12 & Stand & Terrestrial Ecosystem Research Network plots & Terrestrial Ecosystem Research Network. Compilation by David Forrester.
+    \par Alice Mulga, \citet{tern22alice}.
+    \par Boyagin Wandoo Woodlands, \citet{tern22boyagin}.
+    \par Calperum Mallee, \citet{tern22calperum}.
+    \par Cumberland Plain, \citet{tern22cumberland}.
+    \par Daintree Rainforest at Cape Tribulation, \citet{tern23daintree}.
+    \par Great Western Woodlands, \citet{tern22gww}.
+    \par Tumbarumba Wet Eucalypt, \citet{tern22tumbarumba}.\par Open access & C2 (1 plot) from old-growth or qualifying protection evidence. C3 (1 plot) for unresolved histories, including undated management or recent regrowth. \\
+  luquillo & 1176 & Tree & Luquillo (ForestGEO) & Jess Zimmerman;\par ForestGEO\par Restricted access & C2 for all plots (processing interpretation); $t$ missing. \\
+  nfi\_switzerland & 6804 & Stand & Swiss National Forest Inventory &  Swiss Federal Institute for Forest, Snow and Landscape Research WSL, Birmensdorf; Brigitte Rohner; \citet{wsl24nfi} (study extract) \citet{abegg23nfi} (published summaries)\par Restricted access & C1 for all plots; $t$ from provider-reported years since intervention at the first census; missing values and the 999 marker retained. \\
+  scbi & 1773 & Tree & Smithsonian Conservation Biology Institute (ForestGEO) & Kristina J. Anderson-Teixeira; William J. McShea; Norman A. Bourg;\par ForestGEO\par Restricted access & C1 for all plots; fixed $t=53$ yr (compilation assignment). \\
+  wuls & 1416 & Tree & Białowieża National Park (EuFoRIa) & Bogdan Brzeziecki\par Restricted access & C2 for all plots; $t$ missing. \\
+  wytham & 1796 & Tree & Wytham Woods (ForestGEO) & Yadvinder Malhi;\par ForestGEO\par Restricted access & C2 for all plots (processing interpretation); $t$ missing. \\
+  serc & 300 & Tree & Smithsonian Environmental Research Center (ForestGEO) & Sean McMahon;\par ForestGEO\par Restricted access & C2 for all plots (processing interpretation); $t$ missing. \\
+  pasoh & 748 & Tree & Pasoh (ForestGEO) & Musalmah Nasardin;\par ForestGEO\par Restricted access & C2 for all plots (processing interpretation); $t$ missing. \\
+  gem & 714 & Tree & Global Ecosystems Monitoring (GEM): Gabon and Ghana & Yadvinder Malhi\par Restricted access & C1 (28 plots) from reported logging intervals (50, 60, 20+ or 10+ yr). C2 (83 plots) from old-growth descriptions. C3 (46 plots) for undated history. Malaysia failed the three-census requirement. \\
+  rainfor & 1017 & Stand & Amazon Forest Inventory Network (RAINFOR) & \citet{esquivelmuelbert25data}; \citet{esquivelmuelbert25natplants};  \citet{esquivelmuelbert20natcomm}; \citet{esquivelmuelbert20data}; \citet{sullivan25natcomm}; \citet{sullivan25data};  \citet{sullivan20science}; \citet{sullivan20data}; \citet{brienen_long-term_2015}; \citet{brienen14data}; \citet{bennett23natcc}; \citet{bennett23data}\par Open access & C2 for all plots, interpreted from published old-growth/intact-forest descriptions; $t$ missing. \\
+  nfr\_swi & 723 & Stand & Swiss Natural Forest Reserves (EuFoRIa) & Martina Hobi; Harald Bugmann\par Restricted access & C1 for all plots; $t$ calculated per plot from supplied first-measurement and intervention dates. \\
+  fvabw & 624 & Species & Forest Research Institute Baden-Württemberg (EuFoRIa) & Yannek Käber; Lucia Seebach\par Restricted access & C3 for all plots: reserve status did not establish primary-forest history; $t$ missing. \\
+  unito & 48 & Tree & University of Turin (EuFoRIa) & Renzo Motta\par Restricted access & C2 for all plots; $t$ missing. \\
+  uholka & 200 & Tree & Uholka-Shyrokyi Luh & Jonas Stillhard\par Restricted access & C2 for all plots (provider description: primary, never managed); no interval derived. \\
+  mudumalai & 126 & Stand & Mudumalai (ForestGEO) & Raman Sukumar\par ForestGEO\par Restricted access & C2 for all plots (processing interpretation); $t$ missing. \\
+  lwf & 114 & Tree & Bavarian Institute of Forestry (EuFoRIa) & Markus Blaschke\par Restricted access & C3 for all plots: prior history unrecorded; $t$ missing. \\
+  nwfva & 84 & Tree & Northwest German Forest Research Institute (EuFoRIa) & Peter Meyer\par Restricted access & C1 (21 plots) from the recorded last-management year. C3 (0 plots) where the interval $t$ was missing. \\
+  unitbv & 75 & Tree & Transilvania University of Brasov (EuFoRIa) & Any Mary Petritan; Ion Cătălin Petritan;\par Transilvania University of Brasov\par \cite{petritan15}\par Restricted access & C2 for all plots; no recorded interval; $t$ missing. \\
+  tuzvo & 63 & Tree & Technical University in Zvolen (EuFoRIa) & Stanislav Kucbel; Peter Jaloviar\par Restricted access & C2 for all plots; no recorded interval; $t$ missing. \\
+  iberbas & 62 & Tree & Institute of Biodiversity and Ecosystem Research, Bulgarian Academy of Sciences (EuFoRIa) & Tzvetan Zlatanov\par Restricted access & C1 for all plots; fixed $t=70$ yr (compilation assignment). \\
+  efm\_swi & 232 & Stand & Experiemental Forest Management plots & David Forrester; Jonas Glattorn\par Restricted access & C1 for all plots; $t$ calculated per plot from supplied first-measurement and intervention dates. \\
+  inrae\_lessem & 48 & Tree & French plots & Georges Kunstler;\par \citep{fuhr17}\par Restricted access & C1 for all plots; plot-specific $t$ supplied in metadata alongside first-year and last-harvest information. \\
+  fep\_gre\_stand & 48 & Stand & Greek plots & Gavriil Spyroglou; Nikolaos Fyllas\par Restricted access & C1 for all plots; $t$ from provider-supplied years since management at the first census, held constant thereafter; missing baseline values remain missing. \\
+  czu & 24 & Stand & Czech University of Life Sciences Prague (EuFoRIa) & Miroslav Svoboda\par Restricted access & C1 for all plots; fixed $t=69$ yr (compilation assignment). \\
+  ul & 39 & Tree & University of Ljubljana, Slovenia (EuFoRIa) & Thomas A. Nagel\par Restricted access & C2 for all plots (provider description: old forest without management); $t$ missing. \\
+  urk & 12 & Stand & Roztocze National Park, Poland (EuFoRIa) & Srdjan Keren\par Restricted access & C2 for all plots; no interval calculated from the supplied management year. \\
+  nbw & 15 & Tree & Bavarian Forest National Park, Germany (EuFoRIa) & Marco Heurich; Isabelle Klein\par Restricted access & C1 for retained plots; $t$ from first census and latest pre-census management year. Within-monitoring interventions excluded. \\
 \end{longtable}
 \endgroup
 
@@ -348,16 +369,39 @@ GEM forest plot data were obtained from Gabon, Ghana, and Malaysia as tree-level
 
 Management history was interpreted from metadata (\texttt{Anthropogenic.Effects}). Old-growth descriptions gave \texttt{management\_cat = 2} for the Gabon and Malaysia plots and Ghanaian ANK plots. For Ghanaian BOB-01--BOB-04, reported logging histories gave category 1 and \texttt{management\_since\_census1\_yrs} of 50, 60, 20 and 10 yr, respectively. The latter two were lower bounds. Logging around 2016 in BOB-05 and BOB-06 fell within monitoring and gave \texttt{management = 1}. Recurring-fire descriptions for KOG-02 and KOG-03 did not establish an elapsed interval and gave category 3 with a missing interval. Other plots received \texttt{management = 0}. After combining the contributions as \texttt{gem}, the common selection retained only data from Gabon and Ghana. Both Malaysian parent plots (DAN-04 and DAN-05) had only two censuses and therefore failed the three-census requirement.
 
-\subsubsection{Australian forest plots}
-For \texttt{aus\_plots}, we recalculated QMD from stand density (\texttt{TreesPerHectareAHC1\_2}) and basal area (\texttt{BasalAreaAHC1\_2\_m2perha}) and retained the supplied plot area, dominant species and coordinates. Positive \texttt{TreesPerHectareThinned} after the first census or a recorded management year at or after the first census year gave \texttt{management = 1} for the whole plot. Dated earlier interventions gave category 1, with the interval measured from the latest intervention year to the first census year. Documented plot histories took precedence over spatial evidence. Unresolved histories received category 3. Categories and intervals were constant across censuses, with intervals missing for categories 2 and 3.
+\subsubsection{Victoria (Australian forest plots)}
+For Victoria, we flagged losses using the numeric stand-level field \texttt{TreesPerHectareThinned}, which counts stems per hectare removed by thinning or recorded as dying from causes such as fire, drought or wind damage. The available field combines these causes. A positive value at any census after the first set \texttt{management = 1} for the entire plot series. Zero values and missing values did not trigger the flag. The Victorian records contained no values for \texttt{year\_last\_management}, so plots without a positive post-baseline value received \texttt{management = 0}.
 
-In Queensland, we matched 0.45--0.60~ha CSIRO plots to sites listed by \citet{graham06rainforest} within 250~m and with the same first census year. Category 2 included EP3, EP18, EP19, EP29, EP30, EP31, EP34, EP35, EP40, EP41 and EP44, plus the Cape Tribulation canopy crane plot, identified by location, area and 2005 stem density \citep{laidlaw07australecol}. EP9 and EP38 received category 1 with a 20-yr lower bound on the interval from selective logging to plot establishment \citep{bauman22nature}. Regrowth or uncertain felling histories put EP2, EP4, EP33 and EP37 in category 3.
+Category 2 required protection before the first census in a CAPAD \citep{commonwealth25capad} area recorded as part of the National Reserve System (\texttt{NRS\_PA = Y}) and classified as IUCN category II (\texttt{IUCN = II}). We excluded plots with a positive \texttt{TreesPerHectareThinned} value at any census, including the first, and plots overlapping mapped timber harvests in seasons beginning by the last census \citep{victorianlogginghistory}. This screen identified 25 of the 184 retained plots. The other retained plots received category 3.
 
-Elsewhere, we used mapped tenure from the Collaborative Australian Protected Areas Database (CAPAD) 2024 \citep{commonwealth25capad} as a proxy for minimal use. Category 2 included national, nature and conservation parks in the Northern Territory and Western Australia, and national and regional parks, nature reserves and state conservation areas (including relevant Community Conservation Area zones) in New South Wales. It also included Forestry Corporation of New South Wales (FCNSW) growth plots \citep{nsw09rfa} intersecting the High Conservation Value Old Growth layer \citep{nswepaoldgrowth}. The FCNSW harvest-history layer \citep{fcnsw23harvest} can reflect compartment-scale operations, so intersections did not establish plot-level intervention dates.
+\subsubsection{New South Wales (Australian forest plots)}
+We assigned category 2 where the plot location intersected the NSW High Conservation Value Old Growth layer \citep{nswepaoldgrowth} (no CAPAD \citep{commonwealth25capad} codes used). Ten of the 102 retained plots met the mapped old-growth criterion (\texttt{management\_cat = 2}). The other retained plots received category 3.
 
-In Victoria and Tasmania, category 2 required IUCN category II protection, with both the original and most recent CAPAD gazettal years before the first census year and no recorded management year or positive thinning. Victorian plots intersecting harvest seasons that started by the last census year were excluded from category 2 \citep{victorianlogginghistory}. No retained Tasmanian plot met the baseline protection rule. LIST records \citep{tasmania11publicland} showed that the parcels containing the eight retained plots in present-day national parks were proclaimed after their first censuses.
+We set \texttt{management = 1} for the entire plot series if \texttt{TreesPerHectareThinned} was positive after the first census or if \texttt{year\_last\_management} was in or after the first census year. Plots with neither signal received \texttt{management = 0}. The extract contained no intervention years earlier than the first census.
 
-% \input{dataset_figures/aus_plots.tex}
+\subsubsection{Tasmania (Australian forest plots)}
+We screened CAPAD \citep{commonwealth25capad} areas recorded as part of the National Reserve System (\texttt{NRS\_PA = Y}) and classified as IUCN category II (\texttt{IUCN = II}) for protection before the first census and screened out plots with any recorded \texttt{year\_last\_management} or a positive \texttt{TreesPerHectareThinned} value at any census, including the first. Zero retained plots qualified for category 2. A recorded intervention year earlier than the first census year would give category 1 and supply an elapsed interval. The extract had no such dates, so unresolved histories received category 3. For the census-period flag, a positive \texttt{TreesPerHectareThinned} value after the first census or an intervention year in or after the first census year set \texttt{management = 1} for the entire plot series. Plots with neither signal received \texttt{management = 0}.
+
+\subsubsection{Queensland native forest permanent plots (Australian forest plots)}
+Of 338 retained plots, 89 intersected current CAPAD \citep{commonwealth25capad} areas recorded as part of the National Reserve System (\texttt{NRS\_PA = Y}) and classified as IUCN category II (\texttt{IUCN = II}). The original proclamation predated the first census for 22 plots. All 22 had a recorded amendment in or after the first census year, leaving the extent of protection at baseline uncertain. Zero retained plots passed the pre-census protection screen, so unresolved histories received category 3. The category 2 screen also required that \texttt{year\_last\_management} be missing and that no census have a positive \texttt{TreesPerHectareThinned} value. For the separate census-period flag, a positive value in that field after the first census or an intervention year in or after the first census year set \texttt{management = 1} for the entire plot series. Plots with neither signal received \texttt{management = 0}. No recorded intervention year predated the first census.
+
+\subsubsection{Queensland permanent rainforest plots (Australian forest plots)}
+The 20 native rainforest plots recorded stems at least 10~cm in diameter \citep{bradford14ecology}. Location and first census year identified Robson Creek and The Crater as the two plots with documented selective logging \citep{graham06rainforest}. Published accounts give approximate timing or a lower bound for the interval since logging \citep{graham06rainforest,bauman22nature}. Both plots received category 3 with a missing prior interval. The other 18 plots received category 2 because they were established in old-growth forest and protected from logging during monitoring \citep{bradford14ecology}. All plots received \texttt{management = 0} because \texttt{TreesPerHectareThinned} was zero and \texttt{year\_last\_management} was missing throughout. The historical logging evidence informed the prior-history category. Category 2 was based on the published plot histories, with no CAPAD \citep{commonwealth25capad} codes used.
+
+\subsubsection{Northern Australian savannas (Australian forest plots)}
+The plots represent native tropical savannas monitored under ambient fire regimes \citep{murphy23ecm}. We used overlap with protected areas in CAPAD \citep{commonwealth25capad} as a proxy for minimal forestry use. The 114 retained category 2 plots all overlapped protected areas in the Northern Territory. Of these, 58 were in national parks (\texttt{NP}) and 56 in Commonwealth national parks (\texttt{NPC}). The remaining 298 plots had unresolved prior histories and received category 3.
+
+For the census-period flag, \texttt{TreesPerHectareThinned} was zero and \texttt{year\_last\_management} was missing throughout, giving \texttt{management = 0}. The published fire observations describe exposure and severity and were outside the fields used to set the flag.
+
+\subsubsection{Even-aged eucalypt monocultures (Australian forest plots)}
+The growth and yield records represent even-aged stands of eight native eucalypt species \citep{mattay94eucalypt}. Trees that disappeared from measurement were treated as dead because individual death dates were unavailable. The known even-aged origin gave category 1. CAPAD \citep{commonwealth25capad} codes played no role in this assignment. The elapsed interval remained missing because the extract contained no \texttt{year\_last\_management} values earlier than the first census year. For census-period management, a positive \texttt{TreesPerHectareThinned} value after the first census or an intervention year in or after the first census year gave \texttt{management = 1} for the entire plot series. Plots with neither signal received \texttt{management = 0}.
+
+\subsubsection{Terrestrial Ecosystem Research Network (Australian forest plots)}
+The 11 TERN plots span five states and territories: the Northern Territory (Alice Mulga), Western Australia (Boyagin Wandoo and Great Western Woodlands), South Australia (Calperum Mallee), New South Wales (Cumberland Plain and Tumbarumba), and Queensland (Cape Tribulation). We list them together because they come from the same national monitoring network, which published the seven open-access releases cited in Table~\ref{tab:datasets}. Together they contribute to the pooled Australian dataset. Stem diameters were measured at 20~cm above ground at Alice Mulga and at 10~cm at Calperum. Both sites had initial QMD below the 10~cm threshold.
+
+We used site histories where available and the shared protected-area and old-growth overlays for unresolved cases (Sec.~\ref{sec:managementharmonisation}). The Cape Tribulation canopy crane plot received category 2 based on its description as old-growth rainforest \citep{bauman22nature}. Boyagin Wandoo received category 2 as remnant woodland in a nature reserve \citep{tern22boyagin}. Calperum received category 3 because the stand was regenerating after a 2014 wildfire \citep{tern22calperum}. Tumbarumba received category 3 because the site is managed for timber production and earlier interventions were undated \citep{ternTumbarumbaSite}. The Cape Tribulation canopy crane plot (category 2; three censuses) and Cumberland Plain (category 3; nine censuses) were the only TERN plots with at least three distinct census years with valid QMD. Both passed the common selection criteria (Sec.~\ref{sec:dataselection}), while the other nine plots had one or two such years.
+
+Under the common census-period rule (Sec.~\ref{sec:managementharmonisation}), all TERN plots received \texttt{management = 0}. The thinning field was zero and the intervention year was missing throughout.
 
 \subsubsection{RAINFOR Amazon Forest Inventory Network}
 We obtained data of the RAINFOR Amazon Forest Inventory Network (\texttt{rainfor}) from published sources. Forest structural information (basal area, tree density), plot area, plot code, and census date were obtained from \citet{esquivelmuelbert25natplants}. Geographic coordinates were matched by complete plot code using \citet{bennett23natcc}, \citet{brienen_long-term_2015}, and the ForestPlots.net packages of \href{https://doi.org/10.5521/forestplots.net/2020_2}{Sullivan et al.\ (2020)}, \href{https://doi.org/10.5521/forestplots.net/2024_4}{Sullivan et al.\ (2025)}, and \href{https://doi.org/10.5521/forestplots.net/2020_6}{Esquivel-Muelbert et al.\ (2020)}. For each plot, we used complete coordinate pairs from the finest-resolution release available: $0.01^\circ$ in the Bennett and Sullivan packages, or $0.1^\circ$ in the Brienen and Esquivel-Muelbert packages. Differing duplicate pairs at the same finest resolution were averaged, with identical pairs counted only once. We excluded \texttt{NOU-59s}, for which no verified coordinate match was available. All remaining plots had exact plot-code matches. No coordinates were inferred from a shared plot-code prefix. Plot area was retained from the source summary table.
@@ -373,7 +417,7 @@ Plots were assigned \texttt{management = 0} and \texttt{management\_cat = 2}. Fo
 \section{Data coverage}
 \label{sec:datacoverage}
 
-Tables~\ref{tab:coverage-dataset} and \ref{tab:coverage-biome} summarise coverage by constituent dataset and major biome. Observations count distinct plot--year inventories, and plots count distinct plot identifiers. The first and last years and the mean census span refer to the harmonised dataset (Table~\ref{tab:datasets}). Census span is the interval between a plot's first and last available years, averaged across plots. Mean plot area gives each plot equal weight after averaging its positive recorded areas across censuses. A dash indicates that no usable plot areas were available.
+Tables~\ref{tab:coverage-dataset} and \ref{tab:coverage-biome} summarise coverage by analysis dataset and major biome. The eight Australian sources contribute to the pooled \texttt{aus\_plots} entry. Observations count distinct plot--year inventories, and plots count distinct plot identifiers. The first and last years and the mean census span refer to the harmonised dataset (Table~\ref{tab:datasets}). Census span is the interval between a plot's first and last available years, averaged across plots. Mean plot area gives each plot equal weight after averaging its positive recorded areas across censuses. A dash indicates that no usable plot areas were available.
 
 The 30-year, 100-year, and Old-growth columns count plots in the management-history subsets. The 30-year and 100-year subsets include plots classified as old-growth and plots with recorded management at least 30 and 100 years before the first census, respectively. The Old-growth subset includes plots classified as old-growth and plots with recorded management at least 300 years before the first census.
 
@@ -390,10 +434,10 @@ The 30-year, 100-year, and Old-growth columns count plots in the management-hist
 % Map with biome areas and forest plot locations as circles
 % Created in analysis/04_compile_global_drivers.R
 \begin{figure}
-  \label{fig:sitepoints}
 \centering
 \includegraphics[width=\textwidth]{../figures/gg_combined.pdf} 
-\caption{Locations of forest plots (red circles) and the major forest biomes used in this study. Panel (a) shows locations of all forest plots, (b) shows locations of forest plots classified as old-growth.}
+\caption{Locations of forest plots (red circles) and the major forest biomes used in this study. Panel (a) shows all forest plots. Panel (b) shows plots in management-history category 2.}
+\label{fig:sitepoints}
 \end{figure}
 
 \begin{figure}
@@ -406,43 +450,42 @@ The 30-year, 100-year, and Old-growth columns count plots in the management-hist
 
 \section{Supporting results}
 
+\subsection{Negative density-size relationship across constituent dataset}
+
+Figs.~\ref{fig:dataset-logn-logqmd1} and \ref{fig:dataset-logn-logqmd2} show the stand-level outputs for the 32 analysis datasets after common selection: exclusion of plots with initial QMD below 10 cm, retention of \texttt{management = 0} observations, and at least three retained censuses with valid observations for \textit{N} and QMD per plot. The additional management-history subsets were not applied to these panels.
+
 \begin{figure}
-  \label{fig:stl_longplots}
 \centering
-\includegraphics[width=\textwidth]{../figures/stl_longplots.pdf} 
-\caption{Self-thinning relation across biomes with example long-term forest monitoring plots highlighted.}
+\includegraphics[width=\textwidth,height=0.89\textheight,keepaspectratio]{../figures/logn_logqmd_1.pdf}
+\caption{Natural-log density versus natural-log QMD by constituent dataset (part 1 of 2). Axis ranges vary among panels, and opacity decreases with dataset size.}
+\label{fig:dataset-logn-logqmd1}
 \end{figure}
 
-\subsection{Scaling slopes}
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth,height=0.89\textheight,keepaspectratio]{../figures/logn_logqmd_2.pdf}
+\caption{Natural-log density versus natural-log QMD by constituent dataset (part 2 of 2). Panels continue Fig.~\ref{fig:dataset-logn-logqmd1}.}
+\label{fig:dataset-logn-logqmd2}
+\end{figure}
+
+\clearpage
+
+\subsection{Negative density-size relationship across biomes}
 
 \begin{figure}
 \centering
 \includegraphics[width=\textwidth]{../figures/fig_slope_distribution.pdf}
 \caption{Distribution of plot-specific NSDR slopes across four biomes (a–d). Each slope was estimated by regressing $\log N$ on $\log \mathrm{QMD}$ within a plot. The dashed red line marks the median of these slopes. The solid red line shows the slope of the conditional 90th percentile of $\log N$, estimated from all eligible observations in each biome using a linear quantile mixed-effects model with $\log \mathrm{QMD}$ as the sole fixed predictor and a random intercept for each plot.}
-\label{fig:dataset-logn-logqmd1}
+\label{fig:slope-distribution}
 \end{figure}
-
-\clearpage
-
-\subsection{Negative density-size relationship by constituent dataset}
-
-Figs.~\ref{fig:dataset-logn-logqmd1} and \ref{fig:dataset-logn-logqmd2} show the stand-level outputs for the 32 constituent datasets after common selection: exclusion of plots with initial QMD below 10 cm, retention of \texttt{management = 0} observations, and at least three retained censuses per plot. The additional management-history subsets were not applied to these panels.
-
-\clearpage
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{../figures/logn_logqmd_1.pdf}
-\caption{Natural-log density versus natural-log QMD by constituent dataset (part 1 of 2). Axis ranges vary among panels, and opacity decreases with dataset size.}
-\label{fig:dataset-logn-logqmd1}
-\end{figure}
-\clearpage
 
 \begin{figure}
+  \label{fig:stl_longplots}
 \centering
-\includegraphics[width=\textwidth]{../figures/logn_logqmd_2.pdf}
-\caption{Natural-log density versus natural-log QMD by constituent dataset (part 2 of 2). Panels continue Fig.~\ref{fig:dataset-logn-logqmd1}.}
-\label{fig:dataset-logn-logqmd2}
+\includegraphics[width=\textwidth]{../figures/stl_longplots.pdf}
+\caption{Self-thinning relation across biomes with example long-term forest monitoring plots highlighted. The darkness of the hexagons represents the density of observations.}
 \end{figure}
+
 
 \clearpage
 

@@ -59,16 +59,17 @@ wwf_biome_legend <- function() {
 
 # Count each plot once per observed biome, so longer records do not receive
 # more weight. Ties are resolved alphabetically; all-missing datasets stay NA.
-fill_missing_biomes <- function(data) {
+fill_missing_biomes <- function(data, dataset = data$dataset) {
   modal_biomes <- data |>
     dplyr::ungroup() |>
+    dplyr::mutate(dataset = .env$dataset) |>
     dplyr::filter(!is.na(dataset), !is.na(biome)) |>
     dplyr::distinct(dataset, plotID, biome) |>
     dplyr::count(dataset, biome) |>
     dplyr::arrange(dataset, dplyr::desc(n), biome) |>
     dplyr::distinct(dataset, .keep_all = TRUE)
 
-  fallback <- modal_biomes$biome[match(data$dataset, modal_biomes$dataset)]
+  fallback <- modal_biomes$biome[match(dataset, modal_biomes$dataset)]
   fill <- which(is.na(data$biome) & !is.na(fallback))
   legend <- wwf_biome_legend()
   biome_rows <- match(fallback[fill], legend$biome)

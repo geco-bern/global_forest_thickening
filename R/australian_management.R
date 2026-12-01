@@ -23,11 +23,31 @@ read_aus_arcgis_layer <- function(layer, fields, path, where = "1=1", page_size 
   polygons
 }
 
+aus_plot_source <- function(plot_id) {
+  id <- suppressWarnings(as.numeric(as.character(plot_id)))
+  case_when(
+    between(id, 75000000, 75774001) ~ "aus_vic",
+    between(id, 74000000, 74727999) | between(id, 74872000, 74999999) |
+      between(id, 80000000, 80096999) ~ "aus_nsw",
+    between(id, 76000000, 76999999) ~ "aus_tas",
+    between(id, 73000000, 73108999) ~ "aus_qld",
+    between(id, 73200000, 73219999) ~ "aus_qld_rain",
+    between(id, 73220000, 73455999) ~ "aus_north",
+    between(id, 78001000, 79248999) ~ "aus_mono",
+    between(id, 79249000, 79307999) ~ "aus_tern"
+  )
+}
+
+pool_aus_datasets <- function(dataset) {
+  sources <- c(
+    "aus_vic", "aus_nsw", "aus_tas", "aus_qld", "aus_qld_rain",
+    "aus_north", "aus_mono", "aus_tern"
+  )
+  dplyr::if_else(dataset %in% sources, "aus_plots", dataset)
+}
+
 read_aus_management_layers <- function() {
-  # For a versioned or offline run, set the three *_FILE variables to complete
-  # local exports of the corresponding public layers.
-  # CAPAD terrestrial areas. Park codes and gazettal fields are defined in
-  # https://www.dcceew.gov.au/sites/default/files/documents/capad-2024-tech-spec.pdf
+  # Set the *_FILE variables to local exports for an offline run.
   list(
     protected_areas = read_aus_arcgis_layer(
       "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/CAPAD/FeatureServer/0",
@@ -37,7 +57,7 @@ read_aus_management_layers <- function() {
         "ENVIRON IN ('T','B') AND (",
         "(STATE IN ('NT','WA') AND TYPE_ABBR IN ('CP','NAP','NP','NPC')) OR",
         "(STATE = 'NSW' AND TYPE_ABBR IN ('NP','CCAZ1','NR','SCA','CCAZ3','REP')) OR",
-        "(STATE IN ('VIC','TAS') AND NRS_PA = 'Y' AND IUCN = 'II'))"
+        "(STATE IN ('VIC','TAS','QLD') AND NRS_PA = 'Y' AND IUCN = 'II'))"
       )
     ),
     nsw_old_growth = read_aus_arcgis_layer(
@@ -51,154 +71,96 @@ read_aus_management_layers <- function() {
   )
 }
 
-aus_plot_points <- function(plots) {
-  plots |>
-    filter(is.finite(longitude), is.finite(latitude)) |>
-    distinct(plotID, longitude, latitude) |>
-    sf::st_as_sf(coords = c("longitude", "latitude"), crs = 4326) |>
-    sf::st_transform(3577)
-}
-
 aus_gazettal_year <- function(date) {
-  # The REST export stores dates in milliseconds since the Unix epoch.
+  # ArcGIS REST can return the date as milliseconds since the Unix epoch.
   if (is.numeric(date)) date <- as.POSIXct(date / 1000, origin = "1970-01-01", tz = "UTC")
-  as.integer(substr(as.character(date), 1, 4))
+  as.integer(substr(as.character(date), 1L, 4L))
 }
 
 match_aus_protected_areas <- function(plots, layers) {
-  points <- aus_plot_points(plots)
-  parks <- layers$protected_areas
+  baseline_sources <- c("aus_vic", "aus_tas", "aus_qld")
   required <- c("STATE", "NAME", "TYPE_ABBR", "ENVIRON", "NRS_PA", "IUCN", "GAZ_DATE", "LATEST_GAZ")
-  if (!all(required %in% names(parks)) || !all(c("NSW", "NT", "WA", "VIC", "TAS") %in% parks$STATE)) {
-    stop("Supply a CAPAD layer covering NSW, NT, WA, VIC and TAS with the gazettal and park attributes.")
-  }
-  parks <- parks |>
-    filter(ENVIRON %in% c("T", "B")) |>
-    mutate(
-      basis = case_when(
-        STATE %in% c("NT", "WA") & TYPE_ABBR %in% c("CP", "NAP", "NP", "NPC") ~ "CAPAD park",
-        STATE == "NSW" & TYPE_ABBR %in% c("NP", "CCAZ1", "NR", "SCA", "CCAZ3", "REP") ~ "CAPAD park",
-        STATE %in% c("VIC", "TAS") & NRS_PA == "Y" & IUCN == "II" ~ "CAPAD protected at first census"
-      ),
+  missing <- setdiff(required, names(layers$protected_areas))
+  if (length(missing)) stop("CAPAD layer is missing fields: ", paste(missing, collapse = ", "))
+
+  points <- plots |>
+    filter(is.finite(longitude), is.finite(latitude)) |>
+    distinct(plotID, longitude, latitude) |>
+    mutate(source = aus_plot_source(plotID)) |>
+    sf::st_as_sf(coords = c("longitude", "latitude"), crs = 4326) |>
+    sf::st_transform(3577)
+
+  parks <- layers$protected_areas |>
+    filter(
+      ENVIRON %in% c("T", "B"),
+      (STATE %in% c("NT", "WA") & TYPE_ABBR %in% c("CP", "NAP", "NP", "NPC")) |
+        (STATE == "NSW" & TYPE_ABBR %in% c("NP", "CCAZ1", "NR", "SCA", "CCAZ3", "REP")) |
+        (STATE %in% c("VIC", "TAS", "QLD") & NRS_PA == "Y" & IUCN == "II")
+    ) |>
+    transmute(
+      state = STATE, area = NAME,
       original_gazettal = aus_gazettal_year(GAZ_DATE),
       latest_gazettal = aus_gazettal_year(LATEST_GAZ)
     ) |>
-    filter(!is.na(basis)) |>
-    select(state = STATE, area = NAME, basis, original_gazettal, latest_gazettal) |>
     sf::st_transform(3577) |>
     sf::st_make_valid()
   park_matches <- sf::st_join(points, parks, left = FALSE)
 
-  # Victoria and Tasmania use protection by the first census. The gazettal
-  # rule guards against assigning earlier protection to later park additions.
-  clean_censuses <- plots |>
+  census_history <- plots |>
     filter(is.finite(year)) |>
-    summarise(first_year = floor(min(year)), last_year = floor(max(year)), .by = plotID) |>
-    anti_join(
-      plots |> filter(!is.na(year_last_management) | TreesPerHectareThinned > 0),
-      by = "plotID"
+    summarise(
+      first_year = floor(min(year)),
+      last_year = floor(max(year)),
+      .by = plotID
     )
-  earlier_protection <- park_matches |>
-    filter(basis == "CAPAD protected at first census") |>
-    inner_join(clean_censuses, by = "plotID") |>
+  # A post-census amendment can change which plots the current boundary covers.
+  pre_census_parks <- park_matches |>
+    filter(source %in% baseline_sources, source == paste0("aus_", tolower(state))) |>
+    inner_join(census_history, by = "plotID", relationship = "many-to-one") |>
     filter(original_gazettal < first_year, latest_gazettal < first_year)
 
-  # Victorian Forest Monitoring Program (https://doi.org/10.1071/WF24135).
-  # Exclude known logging seasons that start by the last census.
+  # For Victoria, Tasmania and Queensland, use the original Victorian screen
+  # for recorded interventions or losses in addition to baseline protection.
+  recorded <- plots |>
+    filter(!is.na(year_last_management) | TreesPerHectareThinned > 0) |>
+    distinct(plotID)
+  baseline_matches <- pre_census_parks |>
+    anti_join(recorded, by = "plotID")
   logging <- layers$vic_logging |>
-    mutate(harvest_year = as.integer(substr(SEASON, 1, 4))) |>
-    select(harvest_year) |>
+    transmute(harvest_year = suppressWarnings(as.integer(substr(SEASON, 1L, 4L)))) |>
     sf::st_transform(3111) |>
     sf::st_make_valid() |>
     sf::st_transform(3577)
-  logged <- earlier_protection |>
+  logged <- baseline_matches |>
     filter(state == "VIC") |>
     sf::st_join(logging, left = FALSE) |>
     filter(harvest_year <= last_year) |>
     sf::st_drop_geometry() |>
     distinct(plotID)
+  baseline_matches <- baseline_matches |>
+    anti_join(logged, by = "plotID") |>
+    mutate(basis = "CAPAD protected before first census")
 
-  # The NSW EPA old-growth layer provides evidence independently of park tenure.
-  # The FCNSW harvest-history polygons do not give plot-specific dates.
-  # https://services2.arcgis.com/iCBB4zKDwkw2iwDD/arcgis/rest/services/HFDHarvestHistory/FeatureServer
+  fallback_parks <- park_matches |>
+    filter(!source %in% c(baseline_sources, "aus_nsw"), state %in% c("NT", "WA", "NSW")) |>
+    mutate(basis = "CAPAD park")
+
   nsw_old_growth <- layers$nsw_old_growth |>
     sf::st_transform(3577) |>
     sf::st_make_valid()
-  old_growth_matches <- points[lengths(sf::st_intersects(points, nsw_old_growth)) > 0L, ] |>
+  # Mapped old growth is the sole spatial criterion for the NSW inventory.
+  old_growth_points <- filter(points, !source %in% baseline_sources)
+  old_growth_matches <- old_growth_points[lengths(sf::st_intersects(old_growth_points, nsw_old_growth)) > 0L, ] |>
     mutate(state = "NSW", area = NA_character_, basis = "NSW EPA High Conservation Value Old Growth")
 
-  dplyr::bind_rows(
-    sf::st_drop_geometry(filter(park_matches, basis == "CAPAD park")),
-    sf::st_drop_geometry(anti_join(earlier_protection, logged, by = "plotID")),
-    sf::st_drop_geometry(old_growth_matches)
-  ) |>
-    tibble::as_tibble() |>
-    distinct(plotID, state, area, basis, original_gazettal, latest_gazettal)
+  bind_rows(lapply(
+    list(baseline_matches, fallback_parks, old_growth_matches),
+    sf::st_drop_geometry
+  )) |>
+    distinct(plotID, state, area, basis)
 }
 
-match_aus_queensland_history <- function(plots) {
-  # Graham (2006), Tables 1 and 11, give site names, MGA Zone 55 coordinates
-  # and first census years. Match the selected ~0.5 ha plots within 250 m.
-  # https://rainforest-crc.jcu.edu.au/publications/permanent_plots_full.pdf
-  # Associated inventory data: https://doi.org/10.4225/08/59475C67BE7A4
-  sites <- tibble::tribble(
-    ~site, ~easting, ~northing, ~first_year, ~category,
-    "EP2",   349690,   8103676,       1971,        3L,
-    "EP3",   350365,   8110226,       1971,        2L,
-    "EP4",   375564,   8120676,       1972,        3L,
-    "EP9",   354565,   8107176,       1972,        1L,
-    "EP18",  314965,   8172426,       1973,        2L,
-    "EP19",  368914,   7954277,       1975,        2L,
-    "EP29",  345965,   8059577,       1975,        2L,
-    "EP30",  293915,   8199325,       1976,        2L,
-    "EP31",  375714,   8061736,       1976,        2L,
-    "EP33",  348115,   8088376,       1976,        3L,
-    "EP34",  369514,   8075026,       1976,        2L,
-    "EP35",  322265,   8191175,       1977,        2L,
-    "EP37",  660212,   7649280,       1977,        3L,
-    "EP38",  338615,   8073676,       1977,        1L,
-    "EP40",  297265,   8199125,       1978,        2L,
-    "EP41",  333315,   8215375,       1977,        2L,
-    "EP44",  295265,   8205975,       1980,        2L
-  ) |>
-    sf::st_as_sf(coords = c("easting", "northing"), crs = 28355) |>
-    sf::st_transform(3577)
-  points <- aus_plot_points(plots)
-  first_censuses <- plots |>
-    filter(is.finite(year)) |>
-    slice_min(year, n = 1L, with_ties = FALSE, by = plotID) |>
-    filter(between(plot_size, 0.45, 0.60)) |>
-    transmute(plotID, plot_first_year = floor(year))
-  csiro <- points |>
-    inner_join(first_censuses, by = "plotID") |>
-    sf::st_join(sites, join = sf::st_is_within_distance, dist = 250, left = FALSE) |>
-    filter(plot_first_year == first_year) |>
-    sf::st_drop_geometry() |>
-    distinct(plotID, site, category)
-
-  # Laidlaw et al. report the crane location and 680 stems/ha in 2005.
-  # https://doi.org/10.1111/j.1442-9993.2007.01739.x
-  crane <- sf::st_sfc(sf::st_point(c(145 + 26/60 + 40/3600, -(16 + 6/60 + 20/3600))), crs = 4326) |>
-    sf::st_transform(3577)
-  crane_census <- plots |>
-    filter(floor(year) == 2005, between(plot_size, 0.95, 1.05), round(TreesPerHectareAHC1_2) == 680)
-  nearby <- lengths(sf::st_is_within_distance(points, crane, dist = 100)) > 0L
-  matches <- dplyr::bind_rows(
-    csiro,
-    tibble::tibble(plotID = intersect(points$plotID[nearby], crane_census$plotID),
-                   site = "Cape Tribulation crane", category = 2L)
-  )
-  if (anyDuplicated(matches$site) || anyDuplicated(matches$plotID)) {
-    stop("Ambiguous match to published Queensland plot histories.")
-  }
-  # Earlier selective logging at EP9 and EP38 gives a 20-year lower bound.
-  # Bauman et al. (2022), https://doi.org/10.1038/s41586-022-04737-7
-  matches |>
-    tibble::as_tibble() |>
-    mutate(published_interval = if_else(category == 1L, 20, NA_real_))
-}
-
-classify_aus_management <- function(plots, protected_plot_ids, queensland_history) {
+classify_aus_management <- function(plots, protected_plot_ids = character()) {
   # Keep the full census date for thinning checks. Management years have
   # annual precision, so only a strictly earlier year establishes prior use.
   plots |>
@@ -214,23 +176,30 @@ classify_aus_management <- function(plots, protected_plot_ids, queensland_histor
       },
       .groups = "drop"
     ) |>
-    left_join(queensland_history, by = "plotID", relationship = "many-to-one") |>
     mutate(
+      source = aus_plot_source(plotID),
       management = case_when(
         thinned_after_first | dated_management ~ 1L,
         is.na(first_census) & has_management_year ~ NA_integer_,
         TRUE ~ 0L
       ),
-      management_cat = coalesce(category, case_when(
-        !is.na(prior_interval) ~ 1L,
-        plotID %in% protected_plot_ids ~ 2L,
+      management_cat = case_when(
+        source == "aus_mono" | !is.na(prior_interval) ~ 1L,
+        # Site-level evidence takes precedence over mapped tenure.
+        # EP9 (Robson Creek) and EP38 (The Crater): Graham (2006) and
+        # Bauman et al. (2022) give approximate timing only.
+        plotID %in% c("73203001", "73214001") ~ 3L,
+        source == "aus_qld_rain" ~ 2L,
+        # TERN: Calperum is recent post-fire regrowth and Tumbarumba is
+        # managed for timber production. Their plot-level histories are undated.
+        plotID %in% c("79251001", "79290001") ~ 3L,
+        # Boyagin is remnant woodland in a nature reserve. Bauman et al.
+        # (2022) identify the Cape Tribulation crane plot as old-growth.
+        plotID %in% c("79250001", "79253001") ~ 2L,
+        as.character(plotID) %in% as.character(protected_plot_ids) ~ 2L,
         TRUE ~ 3L
-      )),
-      management_since_census1_yrs = case_when(
-        category == 1L ~ published_interval,
-        management_cat == 1L ~ prior_interval,
-        TRUE ~ NA_real_
-      )
+      ),
+      management_since_census1_yrs = if_else(management_cat == 1L, prior_interval, NA_real_)
     ) |>
     select(plotID, management, management_since_census1_yrs, management_cat)
 }

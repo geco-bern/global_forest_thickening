@@ -8,12 +8,11 @@ assignment <- function(name) {
       identical(expr[[2]], as.name(name))
   }, expressions)
 }
-no_site_matches <- tibble(plotID = character(), category = integer(), published_interval = numeric())
-prepare <- function(data, protected_plot_ids = character(), site_matches = no_site_matches) {
+prepare <- function(data, protected_plot_ids = character()) {
   env <- new.env()
   env$aus_plots <- data
-  env$aus_management <- classify_aus_management(data, protected_plot_ids, site_matches)
-  eval(assignment("aus_plots")[[2L]], env)
+  env$aus_management <- classify_aus_management(data, protected_plot_ids)
+  eval(tail(assignment("aus_plots"), 1L)[[1L]], env)
   env$aus_plots
 }
 stand <- tibble(
@@ -78,101 +77,146 @@ stopifnot(
   identical(thinning_result$management_since_census1_yrs, c(rep(NA_real_, 4), 20, 20))
 )
 
-# Match published Queensland site names to arbitrary compilation IDs.
-qld_locations <- tibble(
-  plotID = c("field_a", "field_b", "field_c", "field_d", "wrong_census"),
-  easting = c(349690, 354565, 314965, 338615, 350365),
-  northing = c(8103676, 8107176, 8172426, 8073676, 8110226),
-  year = c(1971, 1972, 1973, 1977, 1980)
-) |>
-  sf::st_as_sf(coords = c("easting", "northing"), crs = 28355) |>
-  sf::st_transform(4326)
-qld_coords <- sf::st_coordinates(qld_locations)
-qld <- bind_rows(
-  qld_locations |>
-    sf::st_drop_geometry() |>
-    mutate(longitude = qld_coords[, 1L], latitude = qld_coords[, 2L],
-           plot_size = 0.5, TreesPerHectareAHC1_2 = 100),
-  tibble(plotID = "crane", longitude = 145 + 26/60 + 40/3600,
-         latitude = -(16 + 6/60 + 20/3600), year = 2005.25,
-         plot_size = 1, TreesPerHectareAHC1_2 = 680)
-) |>
-  mutate(year_last_management = NA_real_, TreesPerHectareThinned = 0)
-qld_history <- match_aus_queensland_history(qld)
-qld_result <- classify_aus_management(qld, "field_a", qld_history) |>
-  arrange(match(plotID, qld$plotID))
+# Check every inclusive source boundary, including the gaps in NSW.
+source_ranges <- tribble(
+  ~first_id, ~last_id, ~source,
+  75000000, 75774001, "aus_vic",
+  74000000, 74727999, "aus_nsw",
+  74872000, 74999999, "aus_nsw",
+  80000000, 80096999, "aus_nsw",
+  76000000, 76999999, "aus_tas",
+  73000000, 73108999, "aus_qld",
+  73200000, 73219999, "aus_qld_rain",
+  73220000, 73455999, "aus_north",
+  78001000, 79248999, "aus_mono",
+  79249000, 79307999, "aus_tern"
+)
 stopifnot(
-  setequal(qld_history$site, c("EP2", "EP9", "EP18", "EP38", "Cape Tribulation crane")),
-  identical(qld_result$management_cat, c(3L, 1L, 2L, 1L, 3L, 2L)),
-  identical(qld_result$management_since_census1_yrs, c(NA_real_, 20, NA_real_, 20, NA_real_, NA_real_))
+  identical(aus_plot_source(source_ranges$first_id), source_ranges$source),
+  identical(aus_plot_source(as.character(source_ranges$last_id)), source_ranges$source),
+  all(is.na(aus_plot_source(c(74728000, 74871999, 80097000, NA)))),
+  identical(
+    pool_aus_datasets(c(source_ranges$source, "aus_plots", "rainfor", NA_character_)),
+    c(rep("aus_plots", nrow(source_ranges) + 1L), "rainfor", NA_character_)
+  )
+)
+
+source_cases <- tribble(
+  ~plotID,    ~category,
+  "75000001", 2L, # Qualifying Victoria protection
+  "74000001", 3L, # Unresolved NSW history
+  "76000001", 1L, # Dated Tasmanian intervention before the first census
+  "73000001", 3L, # Unresolved Queensland history
+  "73203001", 3L, # EP9
+  "73214001", 3L, # EP38
+  "73200001", 2L, # Other Bradford rainforest plot
+  "73220001", 2L, # Protected northern plot
+  "73221001", 3L, # Northern plot with unresolved history
+  "78001001", 1L, # Even-aged monoculture without a prior date
+  "78002001", 1L, # Even-aged monoculture with a prior date
+  "79249001", 2L, # TERN site qualifying by mapped protection
+  "79250001", 2L, # Boyagin
+  "79251001", 3L, # Calperum regrowth
+  "79253001", 2L, # Cape Tribulation canopy crane
+  "79290001", 3L  # Managed Tumbarumba site
+)
+source_plots <- decimal[rep(1:2, nrow(source_cases)), ] |>
+  mutate(
+    plotID = rep(source_cases$plotID, each = 2),
+    year_last_management = if_else(plotID %in% c("76000001", "78002001"), 1980, NA_real_),
+    TreesPerHectareThinned = if_else(plotID == "74000001" & year == 2005.5, 4, 0)
+  )
+protected <- setdiff(source_cases$plotID, c(
+  "74000001", "73000001", "73200001", "73221001", "79250001", "79253001"
+))
+source_result <- prepare(source_plots, protected)
+stopifnot(
+  identical(source_result$management_cat, rep(source_cases$category, each = 2)),
+  identical(source_result$management, as.integer(source_result$plotID == "74000001")),
+  identical(source_result$management_since_census1_yrs,
+            if_else(source_result$plotID %in% c("76000001", "78002001"), 20, NA_real_))
 )
 
 box <- function(lon) sf::st_polygon(list(rbind(
   c(lon - 0.1, -30.1), c(lon + 0.1, -30.1), c(lon + 0.1, -29.9),
   c(lon - 0.1, -29.9), c(lon - 0.1, -30.1)
 )))
-park_table <- tibble::tribble(
-  ~lon, ~STATE, ~TYPE_ABBR, ~NAME,              ~LATEST_GAZ,
-   130, "NT",   "NAP",     "NT park",          "1980-01-01",
-   131, "WA",   "CP",      "WA park",          "1980-01-01",
-   132, "NSW",  "SCA",     "NSW conservation", "2015-01-01",
-   133, "NSW",  "FLR",     "Flora reserve",    "1980-01-01",
-   135, "VIC",  "NP",      "Early park",       "1990-01-01",
-   136, "VIC",  "NP",      "Park addition",    "2004-01-01",
-   137, "VIC",  "NP",      "Logged park",      "1990-01-01",
-   138, "VIC",  "NP",      "Before logging",   "1990-01-01",
-   139, "VIC",  "NP",      "Thinned park",     "1990-01-01",
-   140, "TAS",  "NP",      "Early park",       "1990-01-01",
-   141, "TAS",  "NP",      "Later protection", "2004-01-01",
-   142, "NSW",  "NP",      "Dated treatment",  "1980-01-01"
+park_table <- tribble(
+  ~lon, ~STATE, ~TYPE_ABBR, ~NAME,                     ~latest,
+   130, "NT",   "NAP",     "NT park",                        2010,
+   131, "WA",   "CP",      "WA park",                        2010,
+   132, "NSW",  "SCA",     "NSW conservation",               2010,
+   133, "NSW",  "FLR",     "NSW flora reserve",              1980,
+   135, "VIC",  "NP",      "VIC baseline park",             1980,
+   136, "VIC",  "NP",      "VIC amended after baseline",     2002,
+   137, "VIC",  "NP",      "VIC logged through monitoring", 1980,
+   138, "VIC",  "NP",      "VIC logged after monitoring",   1980,
+   139, "VIC",  "NP",      "VIC first-census loss",          1980,
+   140, "TAS",  "NP",      "TAS amended after baseline",     2002,
+   141, "TAS",  "NP",      "TAS baseline park",              1980,
+   142, "NSW",  "NP",      "NSW baseline park in old growth", 1980,
+   143, "NSW",  "NP",      "NSW baseline park alone",        1980,
+   144, "NSW",  "NP",      "NSW amended in baseline year",   2000,
+   146, "QLD",  "NP",      "QLD baseline park",              1980,
+   147, "QLD",  "NP",      "QLD amended after baseline",     2002
 ) |>
-  mutate(ENVIRON = "T", NRS_PA = "Y", IUCN = "II", GAZ_DATE = as.Date("1980-01-01"))
+  mutate(
+    ENVIRON = "T", NRS_PA = "Y", IUCN = "II",
+    GAZ_DATE = as.Date("1970-01-01"),
+    LATEST_GAZ = as.Date(paste0(latest, "-01-01"))
+  )
 parks <- sf::st_sf(park_table, geometry = sf::st_sfc(lapply(park_table$lon, box), crs = 4326))
 layers <- list(
   protected_areas = parks,
-  nsw_old_growth = sf::st_sfc(box(134), crs = 4326),
-  vic_logging = sf::st_sf(SEASON = c("2005/06", "2006/07"),
-                         geometry = sf::st_sfc(box(137), box(138), crs = 4326))
+  nsw_old_growth = sf::st_sfc(box(134), box(142), box(144), box(145), crs = 4326),
+  vic_logging = sf::st_sf(
+    SEASON = c("2005/06", "2006/07"),
+    geometry = sf::st_sfc(box(137), box(138), crs = 4326)
+  )
 )
-spatial_cases <- tibble::tribble(
-  ~plotID,        ~longitude, ~management, ~category,
-  "nt_park",             130,          0L,        2L,
-  "wa_park",             131,          0L,        2L,
-  "nsw_park",            132,          0L,        2L,
-  "outside_nsw_park",    133,          0L,        3L,
-  "nsw_old_growth",      134,          1L,        2L,
-  "early_vic",           135,          0L,        2L,
-  "late_vic",            136,          0L,        3L,
-  "vic_logged",          137,          0L,        3L,
-  "vic_logged_later",    138,          0L,        2L,
-  "vic_thinned",         139,          0L,        3L,
-  "tas_early",           140,          0L,        2L,
-  "tas_late",            141,          0L,        3L,
-  "nsw_dated",           142,          0L,        1L,
-  "missing_location",     NA,          0L,        3L
+spatial_cases <- tribble(
+  ~plotID,    ~longitude, ~category,
+  "73220001",        130,        2L, # Northern fallback
+  "79255001",        131,        2L, # TERN fallback
+  "79252001",        132,        2L, # NSW park fallback for a TERN plot
+  "74000001",        133,        3L, # Flora reserve alone
+  "79257001",        134,        2L, # NSW old-growth fallback for a TERN plot
+  "75000001",        135,        2L, # Qualifying VIC plot
+  "75001001",        136,        3L, # Later change to park
+  "75002001",        137,        3L, # Harvest season starts by last census
+  "75003001",        138,        2L, # Harvest season starts after last census
+  "75004001",        139,        3L, # Loss recorded at first census
+  "76000001",        140,        3L, # Later change to park
+  "76001001",        141,        2L, # Early park with no records of removals
+  "74001001",        142,        2L, # NSW mapped old growth and baseline protection
+  "74002001",        143,        3L, # NSW pre-census protection alone
+  "74003001",        144,        2L, # Old growth and same-year amendment
+  "74004001",        145,        2L, # NSW old growth alone
+  "73000001",        146,        2L, # Early park with no records of removals
+  "73001001",        147,        3L, # Later change to park
+  "79258001",         NA,        3L  # Missing location
 )
 spatial_plots <- decimal[rep(1:2, nrow(spatial_cases)), ] |>
   mutate(
     plotID = rep(spatial_cases$plotID, each = 2),
     longitude = rep(spatial_cases$longitude, each = 2),
-    year_last_management = if_else(plotID == "nsw_dated", 1980, NA_real_),
-    TreesPerHectareThinned = if_else(
-      (plotID == "nsw_old_growth" & year == 2005.5) | (plotID == "vic_thinned" & year == 2000.25),
-      4, 0
-    )
-  )
+    year_last_management = NA_real_,
+    TreesPerHectareThinned = if_else(plotID == "75004001" & year == 2000.25, 4, 0)
+  ) |>
+  bind_rows(decimal |> mutate(
+    plotID = "74006001", longitude = c(143, 145), year_last_management = NA_real_
+  ))
 protected_matches <- match_aus_protected_areas(spatial_plots, layers)
 spatial_result <- prepare(spatial_plots, protected_matches$plotID)
 stopifnot(
-  identical(spatial_result$management_cat, rep(spatial_cases$category, each = 2)),
-  identical(spatial_result$management, rep(spatial_cases$management, each = 2)),
-  identical(spatial_result$management_since_census1_yrs[spatial_result$plotID == "nsw_dated"], c(20, 20)),
-  n_distinct(protected_matches$basis) == 3L
+  setequal(protected_matches$plotID, c(spatial_cases$plotID[spatial_cases$category == 2L], "74006001")),
+  n_distinct(protected_matches$basis) == 3L,
+  identical(spatial_result$management_cat, c(rep(spatial_cases$category, each = 2), 2L, 2L))
 )
 
 for (data in list(result, missing_result, decimal_result, earlier_decimal,
-                  conflicting_result, thinning_result, spatial_result)) {
+                  conflicting_result, thinning_result, source_result, spatial_result)) {
   labels <- data |> distinct(plotID, management, management_since_census1_yrs, management_cat)
   stopifnot(nrow(labels) == n_distinct(data$plotID))
 }
-cat("Australian published histories, protected-area and logging overlays, and thinning checks passed.\n")
+cat("Australian source histories, protected-area overlays, and thinning checks passed.\n")

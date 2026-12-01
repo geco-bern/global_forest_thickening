@@ -10,6 +10,7 @@ suppressPackageStartupMessages({
 
 root <- here::here()
 source(file.path(root, "R/harmonise_dataset_names.R"))
+source(file.path(root, "R/australian_management.R"))
 args <- commandArgs(trailingOnly = TRUE)
 input <- if (length(args)) args[[1]] else file.path(root, "data/inputs/df_all.rds")
 figure_dir <- file.path(root, "manuscript/figures/dataset_histograms")
@@ -28,7 +29,7 @@ datasets <- c(
   "forestplots", "aus_plots", "rainfor"
 )
 d <- readRDS(input) |>
-  mutate(dataset = harmonise_dataset_names(dataset))
+  mutate(dataset = pool_aus_datasets(harmonise_dataset_names(dataset)))
 required <- c("dataset", "plotID", "year", "management_since_census1_yrs")
 stopifnot(all(required %in% names(d)), is.numeric(d$year),
           is.numeric(d$management_since_census1_yrs))

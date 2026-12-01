@@ -25,6 +25,7 @@ library(segmented)
 library(lqmm)
 
 source(here("R/harmonise_dataset_names.R"))
+source(here("R/australian_management.R"))
 source(here("R/identify_disturbed_plots.R"))
 source(here("R/identify_ingrowth_plots.R"))
 source(here("R/identify_badbins.R"))
@@ -147,16 +148,18 @@ df_unm_withfilters <- df_unm
 write_rds(df_unm_withfilters, here("data/inputs/df_unm_withfilters_v2026.rds"))
 
 # Data coverage tables for SI ---------------------------------------
-df_unm_withfilters <- read_rds(here("data/inputs/df_unm_withfilters_v2026.rds")) |> 
+df_unm_withfilters <- read_rds(here("data/inputs/df_unm_withfilters_v2026.rds")) |>
   tidyr::drop_na(QMD, density)
+df_coverage <- df_unm_withfilters |>
+  mutate(dataset = pool_aus_datasets(dataset))
 
-coverage_filter_subsets <- coefficient_filter_subsets(df_unm_withfilters)[
+coverage_filter_subsets <- coefficient_filter_subsets(df_coverage)[
   c("no_mgmt_30", "no_mgmt_100", "oldgrowth")
 ]
 
 summarise_coverage <- function(
   group_column,
-  data = df_unm_withfilters,
+  data = df_coverage,
   subsets = coverage_filter_subsets
 ) {
   coverage <- data |>
@@ -193,7 +196,7 @@ summarise_coverage <- function(
     relocate(mean_period, .after = last_year)
 }
 
-mean_plot_areas <- df_unm_withfilters |>
+mean_plot_areas <- df_coverage |>
   filter(is.finite(plotsize), plotsize > 0) |>
   group_by(dataset, plotID) |>
   summarise(plot_area_ha = mean(plotsize), .groups = "drop_last") |>
@@ -206,7 +209,7 @@ df_coverage_biome <- bind_rows(
   summarise_coverage("biome_major"),
   summarise_coverage(
     "biome_major",
-    data = mutate(df_unm_withfilters, biome_major = "Total"),
+    data = mutate(df_coverage, biome_major = "Total"),
     subsets = map(coverage_filter_subsets, \(subset) mutate(subset, biome_major = "Total"))
   )
 )
@@ -351,7 +354,7 @@ ggsave(
 ## Barplot: observations by sources over time ----------------
 plot_hist_year_biome <- function(df, biome_name, xmin) {
   df |>
-    mutate(dataset = harmonise_dataset_names(dataset)) |>
+    mutate(dataset = pool_aus_datasets(harmonise_dataset_names(dataset))) |>
     filter(biome_major == biome_name) |>
     ggplot(aes(x = year, fill = dataset)) +
     geom_histogram(

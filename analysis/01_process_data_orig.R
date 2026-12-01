@@ -3053,12 +3053,9 @@ saveRDS(
 )
 
 # Australian plots ----
-# Data providers: David Forrester and collaborators:
-# Sustainable Timber Tasmania: David Bartlett or Shaun Suitor or Crispen Marunda
-# Forestry Corporation of NSW: Mike Sutton
-# Queensland data: Michael Ngug or John Neldner
-# Victoria: Andrew Clark
-# TERN: Open
+# Stand compilation contributed by David Forrester. The restricted sources
+# are administered by Andrew Clark (Victoria), David Mannes (NSW),
+# Shaun Suitor (Tasmania) and Michael Ngugi (Queensland).
 
 # Stand-level data
 aus_plots <- readRDS(file.path(raw_data_dir, "fp_aus/fp_aus_stand.RDS")) |> 
@@ -3066,11 +3063,12 @@ aus_plots <- readRDS(file.path(raw_data_dir, "fp_aus/fp_aus_stand.RDS")) |>
 
 source(here::here("R/australian_management.R"))
 
-aus_protected_areas <- match_aus_protected_areas(aus_plots, read_aus_management_layers())
-aus_queensland_history <- match_aus_queensland_history(aus_plots)
-aus_management <- classify_aus_management(
-  aus_plots, aus_protected_areas$plotID, aus_queensland_history
+aus_spatial_candidates <- aus_plots |>
+  filter(!aus_plot_source(plotID) %in% c("aus_qld_rain", "aus_mono"))
+aus_protected_areas <- match_aus_protected_areas(
+  aus_spatial_candidates, read_aus_management_layers()
 )
+aus_management <- classify_aus_management(aus_plots, aus_protected_areas$plotID)
 
 # prepare data
 aus_plots <- aus_plots |>
@@ -3088,10 +3086,11 @@ aus_plots <- aus_plots |>
     country = "Australia",
     year = as.integer(year)
   ) |>
-  left_join(aus_management, by = "plotID")
+  left_join(aus_management, by = "plotID", relationship = "many-to-one")
 
 # aggregate data from stand to stand data
 df_aus <- from_stand_data(aus_plots) |>
+  mutate(dataset = coalesce(aus_plot_source(plotID), dataset)) |>
   # create census
   group_by(plotID) |>
   mutate(census = match(year, unique(year))) |>

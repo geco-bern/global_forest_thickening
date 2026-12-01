@@ -8,6 +8,7 @@ source(here::here("R/functions.R"))
 source(here::here("R/extract_plot_environment.R"))
 source(here::here("R/plot_logn_logqmd_dataset.R"))
 source(here::here("R/deduplicate_parent_plots.R"))
+source(here::here("R/australian_management.R"))
 
 # Collect data ----------------
 # Collect and combine data from standard-formatted files.
@@ -112,7 +113,8 @@ df_mudumalai <- readRDS(here::here("data/inputs/df_mudumalai_v2026.rds"))
 df_gem <- readRDS(here::here("data/inputs/df_gem_v2026.rds"))
 
 ## Australian plots ----
-df_aus <- readRDS(here::here("data/inputs/df_aus_v2026.rds"))
+df_aus <- readRDS(here::here("data/inputs/df_aus_v2026.rds")) |>
+  mutate(dataset = coalesce(aus_plot_source(plotID), dataset))
 
 ## RAINFOR plots ----
 df_rainfor <- readRDS(here::here("data/inputs/df_rainfor_v2026.rds"))
@@ -155,9 +157,11 @@ df_all <- bind_rows(
   df_rainfor
 )
 
-# Harmonise dataset names
+# Use the existing Australian compilation for duplicate detection and plot ID
+# prefixes, then restore the individual source labels.
 df_all <- df_all |>
-  mutate(dataset = harmonise_dataset_names(dataset))
+  mutate(dataset_source = harmonise_dataset_names(dataset),
+         dataset = pool_aus_datasets(dataset_source))
 
 # Remove duplicate parent plots before adding dataset prefixes to plot IDs.
 # Matching leading codes (e.g. ACJ-01) identify source representations of the
@@ -195,7 +199,8 @@ df_all <- df_all |>
   # unite plotID and dataset to ensure there are not matches form different sources
   rename(plotIDD = plotID) |>
   unite(plotID, dataset, plotIDD, sep = "_", remove = FALSE) |>
-  dplyr::select(-plotIDD) |>
+  mutate(dataset = dataset_source) |>
+  dplyr::select(-plotIDD, -dataset_source) |>
 
   # Remove repeated census rows within the retained source and subplot.
   distinct(country, plotID, year, .keep_all = TRUE)
@@ -296,8 +301,8 @@ df_unm <- df_unm |>
 
 
 # Fill missing biome assignments from the most frequent biome in the dataset
-# (counting distinct plots), before deriving biome_major from biomeID.
-df_unm <- fill_missing_biomes(df_unm)
+# (counting distinct plots), pooling Australia for the existing fallback.
+df_unm <- fill_missing_biomes(df_unm, dataset = pool_aus_datasets(df_unm$dataset))
 
 df_unm |> 
   dplyr::select(biome, biomeID) |> 
@@ -371,7 +376,7 @@ df_unm <- df_unm |>
             "inrae_lessem"
           ),
         "other_europe",
-        dataset
+        pool_aus_datasets(dataset)
       )
     )
   )
@@ -402,7 +407,8 @@ saveRDS(df_unm, file = here::here("data/inputs/df_unm_v2026.rds"))
 
 # Plots by dataset ----
 # df_unm <- readRDS(here::here("data/inputs/df_unm_v2026.rds"))
-plots_logn_logqmd <- split(df_unm, df_unm$dataset, drop = TRUE) |>
+df_panels <- df_unm |> mutate(dataset = pool_aus_datasets(dataset))
+plots_logn_logqmd <- split(df_panels, df_panels$dataset, drop = TRUE) |>
   purrr::map(plot_logn_logqmd_dataset)
 
 # Divide the dataset plots evenly between two multi-panel plots.
