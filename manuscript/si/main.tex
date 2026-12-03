@@ -90,12 +90,6 @@ The variable \texttt{management\_since\_census1\_yrs} described elapsed years be
 
 Management-history sensitivity analyses retained category 2 together with category 1 having at least 30 or 100 yr before the first census. The strictest history subset retained category 2 or category 1 with an interval of at least 300 yr, thereby including the Swiss NFI marker 999. Category 3 and category 1 with missing intervals did not qualify for these history subsets. Table~\ref{tab:datasets} summarises how prior history was assigned. The common \texttt{management = 0} requirement applies to every dataset.
 
-In the Australian stand records, \texttt{TreesPerHectareThinned} included thinning and deaths attributed to causes such as fire, drought and wind damage. Positive values after the first census or a reported intervention year at or after the first census year gave \texttt{management = 1} throughout the series. Where a pre-census intervention was dated, we calculated the interval from the latest such year to the first census year. Most plots in the four state inventories were probably established in managed native forest, with variable management during monitoring and generally unknown histories before establishment.
-
-We used protected-area polygons from the Collaborative Australian Protected Areas Database (CAPAD) 2024 \citep{commonwealth25capad,commonwealth25capadtech} as spatial evidence of minimal forestry use. We considered terrestrial and mixed terrestrial--marine polygons (\texttt{ENVIRON = T} or \texttt{B}). For Victoria, Tasmania and the Queensland state inventory, pre-census protection required both the original proclamation and the most recent amendment of the protected area to predate the first census year. In CAPAD these dates are the original and latest gazettal dates. Requiring both accounts for the possibility that an amendment extended the boundary after monitoring began. Documented pre-census intervention dates took precedence over spatial evidence.
-
-For Northern Australian savanna and TERN plots with unresolved histories, we used overlap with qualifying CAPAD \citep{commonwealth25capad} areas as a proxy for minimal forestry use. The qualifying types were conservation parks, nature parks and national parks in the Northern Territory and Western Australia (\texttt{CP}, \texttt{NAP}, \texttt{NP}, \texttt{NPC}), and national or regional parks, nature reserves and state conservation areas in NSW (\texttt{NP}, \texttt{CCAZ1}, \texttt{REP}, \texttt{NR}, \texttt{SCA}, \texttt{CCAZ3}). Overlap with the NSW High Conservation Value Old Growth layer also qualified \citep{nswepaoldgrowth}.
-
 \subsection{Biome assignment}
 \label{sec:environmentalextraction}
 
@@ -436,7 +430,7 @@ The 30-year, 100-year, and Old-growth columns count plots in the management-hist
 \begin{figure}
 \centering
 \includegraphics[width=\textwidth]{../figures/gg_combined.pdf} 
-\caption{Locations of forest plots (red circles) and the major forest biomes used in this study. Panel (a) shows all forest plots. Panel (b) shows plots in management-history category 2.}
+\caption{Locations of forest plots (red circles) and the major forest biomes used in this study. Panel (a) shows all forest plots. Panel (b) shows plots in management-history category 2. Note that individual plots are often closely colocated and are not visually distinguishable on the maps shown here.}
 \label{fig:sitepoints}
 \end{figure}
 

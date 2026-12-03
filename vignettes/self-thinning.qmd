@@ -1,0 +1,163 @@
+---
+title: "Self-thinning and the scaling of forest stand density"
+format:
+  html:
+    toc: true
+    number-sections: true
+---
+
+## Area per tree
+
+A forest plot of area $A$ contains $n$ living trees. Stem density is $N=n/A$, so the mean ground area available per tree is
+
+$$
+s=\frac{A}{n}=\frac{1}{N}.
+$$ {#eq-space}
+
+As trees grow and some die through competition, a stand undergoes **self-thinning**. Halving the density doubles the area available per surviving tree. How much larger can those trees become? The answer depends on which property of the stand is constrained as density declines. We consider three possibilities in turn: constant projected crown area per unit ground area, constant basal area, and constant living biomass per unit ground area.
+
+Throughout, lengths are in metres, ground area is in square metres, and biomass is expressed as dry mass. An overbar denotes the arithmetic mean over living trees in the plot.
+
+## Crown area and stem diameter
+
+Let $D$ be stem diameter at breast height and $a_c$ the area of the crown projected onto a horizontal plane. A convenient measure of crown width is the diameter $w$ of a circle with the same area as the projected crown. By definition, $a_c=\pi w^2/4$. Suppose that crown width scales with stem diameter according to $w=w_0(D/D_0)^\gamma$, where $w_0$ is crown width at a reference stem diameter $D_0$. Substitution gives the crown area–diameter relationship
+
+$$
+a_c=a_0\left(\frac{D}{D_0}\right)^\alpha,
+\qquad a_0=\frac{\pi w_0^2}{4},\qquad \alpha=2\gamma.
+$$ {#eq-crown}
+
+The factor of two follows from the geometry of area. The exponent $\gamma$ describes tree architecture and can be estimated from crown and stem measurements. For example, $\gamma=1$ describes proportional growth of crown width and stem diameter, while $\gamma<1$ describes a crown that becomes narrower relative to the stem as the tree grows.
+
+### What diameter can a stand support at a given density?
+
+Summing projected crown areas and dividing by plot area gives a dimensionless quantity,
+
+$$
+C=\frac{1}{A}\sum_{i=1}^{n}a_{c,i}=N\overline{a_c}.
+$$ {#eq-cover}
+
+Overlapping crowns contribute separately to this sum, so $C$ can exceed one even though the fraction of ground covered by canopy cannot. Assume the stand maintains $C=C_*$ as it thins. Then the mean crown area per tree is $\overline{a_c}=C_*/N$. A decrease in density must be accompanied by a proportional increase in mean crown area.
+
+Insert the crown area of tree $i$ from @eq-crown into the sum in @eq-cover. Because $a_0$ and $D_0$ are common to the trees and $N=n/A$ (@eq-space), the constraint becomes
+
+$$
+C_*=\frac{1}{A}\sum_{i=1}^n a_0\left(\frac{D_i}{D_0}\right)^\alpha
+=\frac{N a_0}{D_0^\alpha}\left(\frac{1}{n}\sum_{i=1}^n D_i^\alpha\right).
+$$ {#eq-crownsum}
+
+The term in parentheses is an average over measured stem diameters. Consider first the power $p=2$. The **quadratic mean diameter** $D_q$ (QMD) is defined by
+
+$$
+D_q^2=\frac{D_1^2+\cdots+D_n^2}{n}=\frac{1}{n}\sum_{i=1}^n D_i^2.
+$$ {#eq-qmd}
+
+Divide each diameter by the same plot-level value $D_q$. The mean square of these relative diameters is exactly one by @eq-qmd,
+
+$$
+R_2=\frac{1}{n}\sum_{i=1}^n\left(\frac{D_i}{D_q}\right)^2
+=\frac{D_1^2+\cdots+D_n^2}{nD_q^2}=1.
+$$ {#eq-square}
+
+Now take any power $p$ for positive stem diameters. Write $D_i=D_q(D_i/D_q)$, raise both sides to $p$, and take the average. The factor $D_q^p$ is common to every term and can be taken outside the sum,
+
+$$
+\frac{1}{n}\sum_{i=1}^n D_i^p
+=D_q^p\underbrace{\frac{(D_1/D_q)^p+\cdots+(D_n/D_q)^p}{n}}_{R_p},
+\qquad R_p=\frac{1}{n}\sum_{i=1}^n\left(\frac{D_i}{D_q}\right)^p.
+$$ {#eq-moment}
+
+We use $R_p$ here as shorthand for the mean $p$th power of relative diameter. The factorisation in @eq-moment is an algebraic identity. A forestry precedent is the comparison of additive and traditional stand density indices by Ducey and Larson (2003), developed further by Ducey (2009). For a common index exponent $p$, their ratio is $\overline{D^p}/D_q^p$, exactly the quantity denoted here by $R_p$. [Ducey & Larson (2003)](https://scholars.unh.edu/nren_facpub/54/), [Ducey (2009)](https://academic.oup.com/wjaf/article-abstract/24/1/5/4683618)
+
+Set $p=\alpha$ in @eq-moment and substitute $D_q^\alpha R_\alpha$ for the parenthesised mean in @eq-crownsum. Dividing by $N a_0 R_\alpha$ and taking the $1/\alpha$ power gives
+
+$$
+C_* = N a_0 R_\alpha \left(\frac{D_q}{D_0}\right)^\alpha,
+\qquad
+D_q=D_0\left(\frac{C_*}{N a_0 R_\alpha}\right)^{1/\alpha}.
+$$ {#eq-diameter}
+
+Thus $D_q\propto N^{-1/\alpha}$ if crown allometry and $R_\alpha$ remain stable. A stable distribution of diameters relative to QMD suffices. When $\alpha=2$, the result holds for any diameter distribution because $R_2=1$ (@eq-square). With $\log N$ on the vertical axis and $\log D_q$ on the horizontal axis, the slope is **$-\alpha$**.
+
+## From stem diameter to mean biomass
+
+To convert stem size to biomass we need tree height, stem form, and wood density. Write stem volume as $V_s=f(\pi D^2/4)H$, where $H$ is tree height and $f$ is the ratio of actual stem volume to the volume of a cylinder of the same diameter and height. Let $\rho_w$ be basic wood density (oven-dry stem wood mass per unit green stem wood volume, in kg m$^{-3}$), using the corresponding wood volume for $V_s$. Then stem dry mass is $\rho_w V_s$. Let $e$ be the ratio of total aboveground dry biomass to stem wood dry mass. Individual aboveground biomass is
+
+$$
+m=e\,\rho_w f\,\frac{\pi}{4}D^2 H.
+$$ {#eq-mass}
+
+For a height–diameter relationship $H=H_0(D/D_0)^\eta$ and common values of $e$, $\rho_w$, and $f$, @eq-mass becomes
+
+$$
+m=m_0\left(\frac{D}{D_0}\right)^b,
+\qquad b=2+\eta,\qquad
+m_0=e\,\rho_w f\,\frac{\pi}{4}D_0^2H_0.
+$$ {#eq-allom}
+
+At a given diameter and height, doubling wood density doubles dry mass. Constant wood density therefore sets the *level* of the mass–diameter relationship. If wood density varies across trees, the stand mean involves $\overline{\rho_w D^b}$, assuming the remaining coefficients are common. Changes in species composition or in the association between diameter and wood density can consequently change the stand-level slope.
+
+Averaging @eq-allom and applying @eq-moment with $p=b$ gives $\bar m=m_0 R_b(D_q/D_0)^b$. Substituting $D_q$ from @eq-diameter into this expression yields
+
+$$
+\bar m=m_0 R_b
+\left(\frac{C_*}{N a_0 R_\alpha}\right)^{b/\alpha}.
+$$ {#eq-mean}
+
+With stable allometry and diameter-distribution factors, @eq-mean gives **$\bar m\propto N^{-b/\alpha}$**. Yoda's classical result follows as a special case. If crown width and height both scale in direct proportion to stem diameter, then $\alpha=2$ and $b=3$. A halving of density increases mean crown area twofold, QMD by $\sqrt{2}$, and mean biomass by $(\sqrt{2})^3$. The slope of $\log\bar m$ against $\log N$ is then $-3/2$. Reversing the axes gives $-2/3$ for the same theoretical line. [Yoda et al. (1963)](https://eurekamag.com/research/025/436/025436252.pdf#page=16)
+
+### From Yoda's mass–density slope to a density–diameter slope
+
+Suppose an inventory records stem density and QMD, and we want to ask what Yoda's rule would predict on those axes. We need two relationships for the same quantity, mean aboveground dry biomass per living tree. The first is the stand-level hypothesis $\bar m\propto N^{-3/2}$. The second comes from biomass estimates for individual trees.
+
+Jenkins et al. (2003) synthesised published biomass equations for US tree species. Their equations have the form $\ln m=\beta_0+b\ln D$, with aboveground dry biomass $m$ in kilograms and diameter at breast height $D$ in centimetres. The fitted exponent $b$ was 2.4835 for mixed hardwoods, 2.4814 for true fir/hemlock, 2.4349 for pine, and 2.3323 for spruce. Thus **$b=2.5$ is a rounded approximation** close to the first two estimates. Other groups differ substantially, including woodland species ($b=1.7029$). These exponents describe individual-tree biomass. Applying one to plot means additionally assumes stable biomass allometry and a stable relative diameter moment $R_b$, as derived above. [Jenkins et al. (2003), Table 4](https://ftp.forest.sr.unh.edu/Ollinger/PapersforFranklin/Jenkins%20et%20al.%202003%20National%20Biomass%20Estimators.pdf#page=9), [USDA Forest Service report, Table 1](https://research.fs.usda.gov/treesearch/download/34067.pdf#page=9)
+
+With those assumptions, $\bar m\propto D_q^b$. Both equations now describe how the same mean mass changes along a thinning trajectory, so we can eliminate it. Yoda's rule gives $N\propto\bar m^{-2/3}$. Substituting the biomass–diameter relationship gives
+
+$$
+N\propto (D_q^b)^{-2/3}=D_q^{-2b/3}.
+$$ {#eq-yoda}
+
+For $b=2.5$, the predicted slope in @eq-yoda of **$\log N$ against $\log D_q$** is $-2(2.5)/3=-5/3\approx-1.67$. Using the mixed-hardwood estimate instead gives $-1.66$ and using the spruce estimate gives $-1.55$. These are conditional predictions obtained by retaining Yoda's mass–density exponent and supplying an empirical biomass–diameter exponent. In the crown-area model above, retaining Yoda's rule requires $b/\alpha=3/2$, so $b=2.5$ would imply $\alpha=5/3$. Holding $\alpha=2$ while changing $b$ to 2.5 would instead give a mass–density exponent of $-2.5/2=-1.25$.
+
+## Constant stand basal area
+
+Basal area per unit ground area, $G$, is the sum of stem cross-sectional areas at breast height divided by plot area. The definition of QMD gives the exact identity
+
+$$
+G=\frac{1}{A}\sum_{i=1}^{n}\frac{\pi D_i^2}{4}
+ =\frac{\pi}{4}N D_q^2.
+$$ {#eq-basal}
+
+Holding $G=G_*$ in @eq-basal gives $D_q=(4G_*/\pi N)^{1/2}$. Substitution into the mean biomass equation gives $\bar m\propto N^{-b/2}$ for stable $m_0$ and $R_b$. Expressing density as the dependent variable yields
+
+$$
+N\propto D_q^{-2},\qquad N\propto\bar m^{-2/b}.
+$$ {#eq-basalslopes}
+
+The diameter slope of $-2$ follows directly from the basal-area constraint. The biomass slope also depends on how mass scales with diameter. For $b=2.5$, it is $-0.8$. In this example stand biomass increases during thinning even though basal area stays constant, because taller trees carry more mass per unit of stem cross-sectional area.
+
+## Constant stand biomass
+
+Let $B=N\bar m$ be living aboveground dry biomass per unit ground area (kg m$^{-2}$). If $B=B_*$, then $\bar m=B_*/N$ exactly. Each halving of density must be accompanied by a doubling of mean biomass per tree. Using the same mean biomass–diameter relationship gives
+
+$$
+D_q=D_0\left(\frac{B_*}{N m_0 R_b}\right)^{1/b},
+\qquad N\propto D_q^{-b},\qquad N\propto\bar m^{-1}.
+$$ {#eq-stock}
+
+Here the biomass slope of $-1$ follows from the definition of stand biomass. The diameter slope depends on $b$ and equals $-2.5$ for the illustrative choice $b=2.5$. If the horizontal variable were *stand* biomass $B$, all points under this constraint would share the same horizontal coordinate and a slope of $\log N$ against $\log B$ would be undefined.
+
+## Interpreting observed slopes
+
+The table collects the exponents from @eq-diameter, @eq-mean, @eq-basalslopes and @eq-stock for idealised trajectories with fixed allometric coefficients and stable relative diameter moments. Each heading specifies the vertical variable first.
+
+| Stand property held constant | $\log N$ vs. $\log D_q$ | $\log N$ vs. $\log\bar m$ | $\log\bar m$ vs. $\log N$ |
+|:---|:---:|:---:|:---:|
+| Summed crown area per ground area, $C$ | $-\alpha$ | $-\alpha/b$ | $-b/\alpha$ |
+| Basal area per ground area, $G$ | $-2$ | $-2/b$ | $-b/2$ |
+| Biomass per ground area, $B$ | $-b$ | $-1$ | $-1$ |
+
+Two constraints can give the same slope. For example, if projected crown area scales as $D^2$, then each tree's projected crown area is proportional to its stem basal area. Holding the crown-area sum constant is then equivalent to holding stand basal area constant. Crown measurements help evaluate whether that proportionality holds.
+
+Reineke's empirical benchmark is a slope of $-1.605$ for $\log N$ against $\log D_q$. For a stand following this trajectory, $G\propto D_q^{2-1.605}=D_q^{0.395}$, so basal area increases as QMD increases despite the decline in stem density. Species-specific estimates range from $-1.789$ for common beech to $-1.424$ for common oak in the four species analysed by Pretzsch and Biber. These estimates provide a comparison for inventory data, while the constraints above specify the conditions under which a particular slope is expected. [Pretzsch & Biber (2005)](https://doi.org/10.1093/forestscience/51.4.304)

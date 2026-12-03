@@ -516,7 +516,3 @@ ggsave(
   width = 8,
   height = 7.25
 )
-
-## Plot plots in biomes --------------------------------------------------------
-# remotes::install_github("https://github.com/valentinitnelav/plotbiomes")
-# library(plotbiomes)

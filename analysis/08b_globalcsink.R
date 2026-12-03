@@ -284,7 +284,6 @@ ggsave(
   height = 4
 )
 
-
 ## Mean sink per forest hectare ------------------------------------------------
 gg_map <- df_grid_sink |>
   ggplot(aes(lon, lat, fill = rate_mean_mgc_ha_yr)) +

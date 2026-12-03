@@ -156,7 +156,6 @@ df_all <- bind_rows(
   df_aus,
   df_rainfor
 )
-
 # Use the existing Australian compilation for duplicate detection and plot ID
 # prefixes, then restore the individual source labels.
 df_all <- df_all |>
@@ -344,6 +343,15 @@ df_unm |>
   dplyr::select(biome, biomeID, biome_major) |>
   distinct()
 
+# # Additional exclusion ----
+# # This is based on visual inspection of QMD distributions by dataset and major biome.
+# # Tropical US FIA data not included because QMD of all plots lie far outside the range of qmd of remaining plots
+# df_unm <- df_unm |>
+#   filter(
+#     !(dataset == "fia_us" &
+#       biome_major == "Tropical & Subtropical Broadleaf Forests")
+#   )
+
 # Construct 'major dataset' ----
 df_unm <- df_unm |>
   mutate(
@@ -381,33 +389,13 @@ df_unm <- df_unm |>
     )
   )
 
-  # # old
-# mutate(
-#   dataset_major = ifelse(
-#     dataset %in% c("bnp", "czu", "fvabw", "iberbas", "unitbv", "lwf", "nbw", "nfr", "nwfva", "tuzvo", "ul", "unito", "urk", "wuls", "uholka"),
-#     "euforia",
-#     ifelse(
-#       dataset %in% c("luquillo", "bci", "scbi", "palanan", "serc", "pasoh", "mudumalai"),
-#       "forestgeo",
-#       ifelse(
-#         dataset == "forestplots",
-#         "forestplots",
-#         ifelse(
-#           dataset == "rainfor",
-#           "rainfor",
-#           dataset
-#         )
-#       )
-#     )
-#   )
-# )
-
 # Write file ----
 saveRDS(df_unm, file = here::here("data/inputs/df_unm_v2026.rds"))
 
 # Plots by dataset ----
 # df_unm <- readRDS(here::here("data/inputs/df_unm_v2026.rds"))
-df_panels <- df_unm |> mutate(dataset = pool_aus_datasets(dataset))
+# df_panels <- df_unm |> mutate(dataset = pool_aus_datasets(dataset))
+df_panels <- df_unm
 plots_logn_logqmd <- split(df_panels, df_panels$dataset, drop = TRUE) |>
   purrr::map(plot_logn_logqmd_dataset)
 

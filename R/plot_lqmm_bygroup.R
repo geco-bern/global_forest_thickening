@@ -125,6 +125,15 @@ plot_lqmm_byqmdbin <- function(
   x_breaks = seq(3, 4, 1),
   y_breaks = seq(-0.4, 0.4, 0.4)
 ) {
+  
+  year_sd <- purrr::map_dbl(df_lqmm_byqmdbin$mod_lqmm, year_predictor_sd)
+
+  df_lqmm_byqmdbin <- df_lqmm_byqmdbin |>
+    dplyr::ungroup() |>
+    dplyr::mutate(dplyr::across(
+      c(coef_year, coef_year_lower, coef_year_upper), ~ 100 * expm1(.x / year_sd)
+    ))
+  
   gg <- ggplot()
 
   # if (!is.null(df_lqmm_byqmdbin_including_disturbed)){
@@ -196,7 +205,7 @@ plot_lqmm_byqmdbin <- function(
     labs(
       title = name,
       x = expression(ln(QMD)),
-      y = expression(italic(beta)(year))
+      y = "Annual change in stem density (%)"
     ) +
 
     # Scales

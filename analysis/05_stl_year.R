@@ -84,8 +84,19 @@ write_rds(
   file = here("data/df_biome_analysis.rds")
 )
 
-## Apply workflow by dataset ------------------------------------------------------
-df_dataset_analysis <- analyse_groups(df, "dataset_major", workers)
+## Apply workflow by major dataset ------------------------------------------------------
+df_dataset_major_analysis <- analyse_groups(df, "dataset_major", workers)
+
+### Save results -------------
+# (includes fitted models and ggplot objects for each major biome)
+# warning: large file, approx 6 GB
+write_rds(
+  df_dataset_major_analysis,
+  file = here("data/df_dataset_major_analysis.rds")
+)
+
+## Apply workflow by (minor) dataset ------------------------------------------------------
+df_dataset_analysis <- analyse_groups(df, "dataset", workers)
 
 ### Save results -------------
 # (includes fitted models and ggplot objects for each major biome)
@@ -190,17 +201,17 @@ ggsave(
 )
 
 ### Sensitivity to filters -----------------------
-gg_coef_filters <- cowplot::plot_grid(
-  plotlist = purrr::map(df_biome_analysis$out, "gg_coef_filters"),
-  ncol = 2,
-  labels = letters
+gg_coef_filters <- plot_biome_filtereffects(
+  df_biome_analysis$biome_major,
+  purrr::map(df_biome_analysis$out, "df_filtereffects")
 )
 
 ggsave(
   here::here("manuscript/figures/coef_filters_biomes.pdf"),
   plot = gg_coef_filters,
-  width = 10,
-  height = 6
+  device = grDevices::cairo_pdf,
+  width = 7.2,
+  height = 4.7
 )
 
 ### By QMD bin -----------------------
@@ -217,9 +228,27 @@ ggsave(
   height = 6
 )
 
-## Panels datasets ----------
-# df_dataset_analysis <- read_rds(here("data/df_dataset_analysis.rds"))
+## Panels major datasets ----------
+# df_dataset_major_analysis <- read_rds(here("data/df_dataset_major_analysis.rds"))
 
+### Sensitivity to filters ----------
+gg_coef_filters <- cowplot::plot_grid(
+  plotlist = purrr::map(df_dataset_major_analysis$out, "gg_coef_filters"),
+  ncol = 3,
+  labels = letters
+)
+
+ggsave(
+  here::here("manuscript/figures/coef_filters_datasets_major.pdf"),
+  plot = gg_coef_filters,
+  width = 12,
+  height = 15
+)
+
+## Panels datasets ----------
+# df_dataset_major_analysis <- read_rds(here("data/df_dataset_analysis.rds"))
+
+### Sensitivity to filters ----------
 gg_coef_filters <- cowplot::plot_grid(
   plotlist = purrr::map(df_dataset_analysis$out, "gg_coef_filters"),
   ncol = 3,
@@ -230,26 +259,8 @@ ggsave(
   here::here("manuscript/figures/coef_filters_datasets.pdf"),
   plot = gg_coef_filters,
   width = 12,
-  height = 15
+  height = 20
 )
-
-# construct panel
-left_panel <- cowplot::plot_grid(
-  gg_lqmm,
-  gg_lqmm_byqmdbin,
-  ncol = 1,
-  rel_heights = c(1, 0.6),
-  align = "v",
-  # labels = c("",  "g"),
-  label_y = 1.1
-)
-
-# panel <- cowplot::plot_grid(
-#   left_panel,
-#   gg_coef_filters,
-#   rel_widths = c(1, 0.5)
-# )
-
 # XXXXXXXXXXXXXXXXXX
 
 # OLD CODE BELOW ----------------------------------------------------------

@@ -123,6 +123,12 @@ predict_model <- function(fit, new_data, ...) {
   stats::predict(fit, newdata = as.data.frame(df_scaled), ...)
 }
 
+year_predictor_sd <- function(fit) {
+  if (is.null(fit)) return(NA_real_)
+  scaling <- recipes::tidy(model_recipe(fit), number = 1)
+  scaling$value[scaling$terms == "year" & scaling$statistic == "sd"]
+}
+
 # Back-transform the fixed effects, including the centered intercept.
 coef_original_units <- function(fit) {
   scaling <- recipes::tidy(model_recipe(fit), number = 1)
